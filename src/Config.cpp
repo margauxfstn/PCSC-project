@@ -1,135 +1,95 @@
 /**
  * @file Config.cpp
- * @brief Implementation of Config and ConfigReader.
+ * @brief Implémentation de la lecture du fichier d'entrée.
  */
-
 #include "Config.hpp"
 
-#include <algorithm>
-#include <cctype>
 #include <fstream>
-#include <sstream>
+#include <set>
 #include <vector>
 
-#include "Exceptions.hpp"
-
+// Un namespace anonyme rend son contenu privé à ce fichier.
 namespace {
 
-std::string trim(const std::string &s) {
-    const auto begin = s.find_first_not_of(" \t\r");
-    if (begin == std::string::npos) {
+/// Clés acceptées. Une faute de frappe est ainsi signalée au lieu d'être
+/// ignorée en silence. À compléter quand une méthode a un nouveau réglage.
+const std::set<std::string> knownKeys{"method", "function", "tol", "max_iter", "a",
+                                      "b",      "x0",       "phi", "print_history"};
+
+/// Enlève les espaces au début et à la fin.
+std::string trim(const std::string &text) {
+    const auto first = text.find_first_not_of(" \t\r");
+    if (first == std::string::npos) {
         return "";
     }
-    return s.substr(begin, s.find_last_not_of(" \t\r") - begin + 1);
-}
-
-/// Strict conversion: the whole string must be a number.
-double toDouble(const std::string &text, const std::string &key) {
-    try {
-        std::size_t used = 0;
-        const double value = std::stod(text, &used);
-        if (used == text.size()) {
-            return value;
-        }
-    } catch (const std::exception &) {
-        // handled below
-    }
-    throw ConfigError("value of '" + key + "' is not a number: '" + text + "'");
+    const auto last = text.find_last_not_of(" \t\r");
+    return text.substr(first, last - first + 1);
 }
 
 } // namespace
 
-void Config::set(const std::string &key, const std::string &value) {
-    values_[key] = value;
+Config::Config(std::istream &input) {
+    std::string line;
+    int number = 0;
+    while (std::getline(input, line)) {
+        ++number;
+        // On coupe à partir de '#' (commentaire) puis on nettoie.
+        line = trim(line.substr(0, line.find('#')));
+        if (line.empty()) {
+            continue;
+        }
+        const std::string where = "line " + std::to_string(number) + ": ";
+
+        const auto equal = line.find('=');
+        if (equal == std::string::npos) {
+            throw InputError(where + "expected 'key = value'");
+        }
+        const std::string key = trim(line.substr(0, equal));
+        const std::string value = trim(line.substr(equal + 1));
+
+        if (knownKeys.count(key) == 0) {
+            throw InputError(where + "unknown key '" + key + "'");
+        }
+        if (value.empty()) {
+            throw InputError(where + "no value for key '" + key + "'");
+        }
+        // emplace rend une paire ; .second vaut false si la clé existait déjà.
+        if (!values_.emplace(key, value).second) {
+            throw InputError(where + "key '" + key + "' is given twice");
+        }
+    }
 }
 
-bool Config::has(const std::string &key) const {
-    return values_.count(key) > 0;
+Config Config::fromFile(const std::string &path) {
+    std::ifstream file(path);
+    if (!file.is_open()) {
+        throw InputError("cannot open the input file: " + path);
+    }
+    return Config(file); // le fichier se ferme tout seul à la fin
 }
 
-const std::string &Config::getString(const std::string &key) const {
+bool Config::has(const std::string &key) const { return values_.count(key) > 0; }
+
+std::string Config::getString(const std::string &key) const {
     const auto it = values_.find(key);
     if (it == values_.end()) {
-        throw ConfigError("missing key in input file: '" + key + "'");
+        throw InputError("missing key in the input file: " + key);
     }
-    return it->second;
-}
-
-double Config::getDouble(const std::string &key) const {
-    return toDouble(getString(key), key);
-}
-
-double Config::getDouble(const std::string &key, double defaultValue) const {
-    return has(key) ? getDouble(key) : defaultValue;
-}
-
-int Config::getInt(const std::string &key) const {
-    const double value = getDouble(key);
-    if (value != static_cast<int>(value)) {
-        throw ConfigError("value of '" + key + "' must be an integer");
-    }
-    return static_cast<int>(value);
-}
-
-int Config::getInt(const std::string &key, int defaultValue) const {
-    return has(key) ? getInt(key) : defaultValue;
-}
-
-bool Config::getBool(const std::string &key, bool defaultValue) const {
-    if (!has(key)) {
-        return defaultValue;
-    }
-    std::string v = getString(key);
-    std::transform(v.begin(), v.end(), v.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (v == "true" || v == "yes" || v == "1") {
-        return true;
-    }
-    if (v == "false" || v == "no" || v == "0") {
-        return false;
-    }
-    throw ConfigError("value of '" + key + "' must be true or false");
+    return it->second; // first = la clé, second = la valeur
 }
 
 Vector Config::getVector(const std::string &key) const {
-    std::string text = getString(key);
-    std::replace(text.begin(), text.end(), ',', ' ');
-    std::istringstream stream(text);
-    std::vector<double> values;
-    std::string token;
-    while (stream >> token) {
-        values.push_back(toDouble(token, key));
+    std::istringstream stream(getString(key));
+    std::vector<double> numbers;
+    double number = 0.0;
+    while (stream >> number) {
+        numbers.push_back(number);
     }
-    if (values.empty()) {
-        throw ConfigError("value of '" + key + "' is empty");
+    // Si on n'a pas atteint la fin, c'est qu'un mot n'était pas un nombre.
+    if (!stream.eof() || numbers.empty()) {
+        throw InputError("invalid list of numbers for key '" + key + "'");
     }
-    return Eigen::Map<Vector>(values.data(), static_cast<Eigen::Index>(values.size()));
-}
-
-Config ConfigReader::read(const std::string &path) const {
-    std::ifstream in(path);
-    if (!in.is_open()) {
-        throw ConfigError("cannot open input file: " + path);
-    }
-    return parse(in);
-}
-
-Config ConfigReader::parse(std::istream &in) const {
-    Config cfg;
-    std::string line;
-    int lineNumber = 0;
-    while (std::getline(in, line)) {
-        ++lineNumber;
-        line = trim(line);
-        if (line.empty() || line[0] == '#') {
-            continue;
-        }
-        const auto pos = line.find('=');
-        if (pos == std::string::npos || trim(line.substr(0, pos)).empty()) {
-            throw ConfigError("line " + std::to_string(lineNumber) +
-                              ": expected 'key = value'");
-        }
-        cfg.set(trim(line.substr(0, pos)), trim(line.substr(pos + 1)));
-    }
-    return cfg;
+    // Eigen::Map (cours, semaine 8) voit le std::vector comme un vecteur Eigen ;
+    // le return en fait une copie.
+    return Eigen::Map<Vector>(numbers.data(), static_cast<Eigen::Index>(numbers.size()));
 }

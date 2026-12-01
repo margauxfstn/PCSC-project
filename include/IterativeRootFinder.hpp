@@ -1,51 +1,43 @@
 /**
  * @file IterativeRootFinder.hpp
- * @brief Base class of iterative root finders: owns the iteration loop.
+ * @brief Classe mère des méthodes itératives : elle possède la boucle.
  */
+#pragma once
 
-#ifndef PCSCPROJECT_ITERATIVEROOTFINDER_HPP
-#define PCSCPROJECT_ITERATIVEROOTFINDER_HPP
+#include <optional>
 
 #include "RootFinder.hpp"
 
 /**
- * @brief Iterative root finder x_{k+1} = step(x_k).
+ * @brief x_{k+1} = step(x_k) jusqu'à un critère d'arrêt.
  *
- * Design ("template method" pattern): solve() contains the loop, the
- * stopping criteria, the history and the failure detection, written once
- * for all methods. A derived class only says how to start (initialize())
- * and how to go from x_k to x_{k+1} (step()).
- *
- * Stopping criteria: the run converges when ||f(x_k)|| < tol or
- * ||x_k - x_{k-1}|| < tol. It is reported as diverged if a non-finite value
- * appears, and as a breakdown if step() throws NumericalBreakdown.
+ * C'est l'idée la plus importante du projet : la boucle, les critères d'arrêt,
+ * l'historique et la détection des échecs sont écrits UNE SEULE FOIS ici.
+ * Une nouvelle méthode écrit seulement :
+ *  - initialize() : vérifier les entrées et rendre x_0 ;
+ *  - step()       : calculer x_{k+1} à partir de x_k.
+ * (Ce schéma s'appelle le "template method pattern".)
  */
 class IterativeRootFinder : public RootFinder {
 public:
-    /// @param tol     tolerance of the stopping criteria (> 0)
-    /// @param maxIter maximum number of iterations (> 0)
-    /// @throws std::invalid_argument for non-positive values
-    IterativeRootFinder(double tol, int maxIter);
+    /// @param tolerance     on s'arrête quand ||f(x)|| < tolerance
+    /// @param maxIterations nombre maximal d'itérations
+    IterativeRootFinder(double tolerance, int maxIterations);
 
-    /// Runs the iteration. Marked @c final: derived classes customise
-    /// initialize() and step(), never the loop itself.
+    /// "final" : les classes filles ne peuvent pas réécrire la boucle.
     Result solve(const Function &f) final;
 
-    double tolerance() const { return tol_; }        ///< stopping tolerance
-    int maxIterations() const { return maxIter_; }   ///< iteration budget
-
-protected:
-    /// Checks the inputs against @p f, resets the internal state and
-    /// returns the initial approximation x_0.
+protected: // visible par les classes filles, pas de l'extérieur
     virtual Vector initialize(const Function &f) = 0;
 
-    /// Computes x_{k+1} from x_k.
-    /// @throws NumericalBreakdown if the method cannot continue
+    /// Peut lever NumericalError si la méthode est bloquée.
     virtual Vector step(const Function &f, const Vector &x) = 0;
 
 private:
-    double tol_;
-    int maxIter_;
-};
+    /// Dit s'il faut s'arrêter. std::optional (cours, semaine 7) : la
+    /// fonction rend soit un statut, soit "rien" (on continue).
+    std::optional<Status> checkStop(const Vector &x, double residual) const;
 
-#endif // PCSCPROJECT_ITERATIVEROOTFINDER_HPP
+    double tolerance_;
+    int maxIterations_;
+};

@@ -1,86 +1,60 @@
 /**
  * @file FunctionLibrary.cpp
- * @brief Built-in test functions.
+ * @brief Définition des fonctions disponibles.
+ *
+ * Pour ajouter une fonction : ajouter un "if" ici, et rien d'autre.
  */
-
 #include "FunctionLibrary.hpp"
 
 #include <cmath>
-#include <utility>
 
 #include "Exceptions.hpp"
 
-namespace {
-
-/// Helper: maker of a scalar function from two double -> double callables.
-FunctionLibrary::Maker scalar(LambdaFunction::ScalarFn f, LambdaFunction::ScalarFn df) {
-    return [f, df]() { return std::make_unique<LambdaFunction>(LambdaFunction::scalar(f, df)); };
-}
-
-} // namespace
-
-FunctionLibrary::FunctionLibrary() {
-    // --- scalar problems f(x) = 0 -------------------------------------
-    // root sqrt(2)
-    add("x2_minus_2", scalar([](double x) { return x * x - 2.0; },
-                             [](double x) { return 2.0 * x; }));
-    // root ~ 0.7390851332
-    add("cos_minus_x", scalar([](double x) { return std::cos(x) - x; },
-                              [](double x) { return -std::sin(x) - 1.0; }));
-    // root ~ 1.5213797068
-    add("cubic", scalar([](double x) { return x * x * x - x - 2.0; },
-                        [](double x) { return 3.0 * x * x - 1.0; }));
-    // double root at 1: Newton only converges linearly
-    add("double_root", scalar([](double x) { return (x - 1.0) * (x - 1.0); },
-                              [](double x) { return 2.0 * (x - 1.0); }));
-    // same cubic without derivative: needs finite differences
-    add("cubic_no_derivative", scalar([](double x) { return x * x * x - x - 2.0; }, nullptr));
-
-    // --- iteration functions phi for the fixed-point method -------------
-    // fixed point of cos = root of cos_minus_x
-    add("cos", scalar([](double x) { return std::cos(x); },
-                      [](double x) { return -std::sin(x); }));
-    // fixed point = root of cubic: x = (x + 2)^(1/3)
-    add("cubic_phi", scalar([](double x) { return std::cbrt(x + 2.0); }, nullptr));
-
-    // --- systems R^2 -> R^2 ---------------------------------------------
-    // x^2 + y^2 = 4 and x = y: root (sqrt 2, sqrt 2)
-    add("circle_line", []() {
-        return std::make_unique<LambdaFunction>(
-            2, 2,
-            [](const Vector &v) {
-                Vector r(2);
-                r << v(0) * v(0) + v(1) * v(1) - 4.0, v(0) - v(1);
-                return r;
-            },
-            [](const Vector &v) {
-                Matrix j(2, 2);
-                j << 2.0 * v(0), 2.0 * v(1), 1.0, -1.0;
-                return j;
-            });
-    });
-}
-
-void FunctionLibrary::add(const std::string &name, Maker maker) {
-    makers_[name] = std::move(maker);
-}
-
-std::unique_ptr<Function> FunctionLibrary::create(const std::string &name) const {
-    const auto it = makers_.find(name);
-    if (it == makers_.end()) {
-        std::string known;
-        for (const auto &n : names()) {
-            known += " " + n;
-        }
-        throw ConfigError("unknown function '" + name + "'. Available:" + known);
+std::unique_ptr<Function> makeFunction(const std::string &name) {
+    // --- fonctions scalaires (f puis, si on la connaît, f') ---------------
+    if (name == "x2_minus_2") { // racine : sqrt(2)
+        return makeScalarFunction([](double x) { return x * x - 2.0; },
+                                  [](double x) { return 2.0 * x; });
     }
-    return it->second();
-}
-
-std::vector<std::string> FunctionLibrary::names() const {
-    std::vector<std::string> result;
-    for (const auto &entry : makers_) {
-        result.push_back(entry.first);
+    if (name == "x2_minus_2_no_derivative") {
+        return makeScalarFunction([](double x) { return x * x - 2.0; });
     }
-    return result;
+    if (name == "x_minus_cos") { // racine : environ 0.739085
+        return makeScalarFunction([](double x) { return x - std::cos(x); },
+                                  [](double x) { return 1.0 + std::sin(x); });
+    }
+    if (name == "cubic") { // racine : environ 1.521380
+        return makeScalarFunction([](double x) { return x * x * x - x - 2.0; },
+                                  [](double x) { return 3.0 * x * x - 1.0; });
+    }
+    if (name == "double_root") { // racine double en 1 : Newton ralentit
+        return makeScalarFunction([](double x) { return (x - 1.0) * (x - 1.0); },
+                                  [](double x) { return 2.0 * (x - 1.0); });
+    }
+
+    // --- fonctions d'itération phi pour le point fixe ---------------------
+    if (name == "cos") {
+        return makeScalarFunction([](double x) { return std::cos(x); });
+    }
+    if (name == "cubic_phi") { // x = racine cubique de (x + 2)
+        return makeScalarFunction([](double x) { return std::cbrt(x + 2.0); });
+    }
+
+    // --- système de 2 équations à 2 inconnues -----------------------------
+    if (name == "circle_line") { // x^2 + y^2 = 4 et x = y
+        auto value = [](const Vector &v) -> Vector {
+            Vector result(2);
+            result << v(0) * v(0) + v(1) * v(1) - 4.0, v(0) - v(1);
+            return result;
+        };
+        auto jacobian = [](const Vector &v) -> Matrix {
+            Matrix result(2, 2);
+            result << 2.0 * v(0), 2.0 * v(1), // ligne 1
+                1.0, -1.0;                    // ligne 2
+            return result;
+        };
+        return std::make_unique<LambdaFunction>(2, 2, value, jacobian);
+    }
+
+    throw InputError("unknown function: " + name);
 }

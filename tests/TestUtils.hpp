@@ -1,10 +1,8 @@
 /**
  * @file TestUtils.hpp
- * @brief Minimal test helpers (checks and convergence-order estimate).
+ * @brief Petits outils pour les tests (sans bibliothèque externe).
  */
-
-#ifndef PCSCPROJECT_TESTUTILS_HPP
-#define PCSCPROJECT_TESTUTILS_HPP
+#pragma once
 
 #include <cmath>
 #include <iostream>
@@ -12,65 +10,55 @@
 
 #include "Types.hpp"
 
-/// Number of failed checks in the current test executable.
-inline int failures = 0;
+inline int failures = 0; ///< nombre de vérifications ratées
 
-/// Records a failure (with the line number) if @p cond is false.
-#define CHECK(cond)                                                            \
-    do {                                                                       \
-        if (!(cond)) {                                                         \
-            std::cerr << "FAILED: " #cond " (" __FILE__ ":" << __LINE__        \
-                      << ")\n";                                                \
-            ++failures;                                                        \
-        }                                                                      \
+// Une macro est nécessaire pour afficher le texte de la condition (#condition)
+// et le numéro de ligne. On n'utilise pas assert, désactivé en mode Release.
+#define CHECK(condition)                                                                 \
+    do {                                                                                 \
+        if (!(condition)) {                                                              \
+            std::cerr << __FILE__ << ":" << __LINE__ << " FAILED: " #condition "\n";     \
+            ++failures;                                                                  \
+        }                                                                                \
     } while (0)
 
-/// Checks |a - b| <= tol.
-#define CHECK_NEAR(a, b, tol) CHECK(std::abs((a) - (b)) <= (tol))
-
-/// Checks that @p statement throws an exception of type @p ExceptionType.
-#define CHECK_THROWS(statement, ExceptionType)                                 \
-    do {                                                                       \
-        bool thrown_ = false;                                                  \
-        try {                                                                  \
-            statement;                                                         \
-        } catch (const ExceptionType &) {                                      \
-            thrown_ = true;                                                    \
-        }                                                                      \
-        CHECK(thrown_ && #statement " should throw " #ExceptionType);          \
+/// Vérifie que l'expression lève bien une exception du type donné.
+#define CHECK_THROWS(expression, ExceptionType)                                          \
+    do {                                                                                 \
+        bool caught = false;                                                             \
+        try {                                                                            \
+            expression;                                                                  \
+        } catch (const ExceptionType &) {                                                \
+            caught = true;                                                               \
+        }                                                                                \
+        if (!caught) {                                                                   \
+            std::cerr << __FILE__ << ":" << __LINE__ << " no exception: " #expression    \
+                      << "\n";                                                           \
+            ++failures;                                                                  \
+        }                                                                                \
     } while (0)
-
-/// Exit code of a test executable: prints a summary and returns 0 on success.
-inline int report(const char *name) {
-    if (failures == 0) {
-        std::cout << name << ": all checks passed\n";
-        return 0;
-    }
-    std::cerr << name << ": " << failures << " check(s) failed\n";
-    return 1;
-}
 
 /**
- * @brief Estimates the order of convergence p from the history of a run.
+ * @brief Estime l'ordre de convergence p à partir des trois dernières erreurs :
+ *        p = log(e2/e1) / log(e1/e0).
  *
- * With e_k = ||x_k - root||, p ~ log(e_{k+1}/e_k) / log(e_k/e_{k-1}),
- * computed on the last three errors above @p floor (smaller errors are
- * dominated by rounding). Returns NaN if fewer than three errors remain.
+ * Les erreurs proches de la précision machine sont ignorées (elles ne sont
+ * plus que du bruit). Rend 0 s'il n'y a pas assez de points.
  */
-inline double estimateOrder(const std::vector<Vector> &history, const Vector &root,
-                            double floor = 1e-13) {
+inline double estimateOrder(const std::vector<Vector> &history, const Vector &exactRoot) {
     std::vector<double> errors;
     for (const auto &x : history) {
-        const double e = (x - root).norm();
-        if (e > floor) {
-            errors.push_back(e);
+        const double error = (x - exactRoot).norm();
+        if (error > 1e-13) {
+            errors.push_back(error);
         }
     }
-    const std::size_t n = errors.size();
-    if (n < 3) {
-        return NAN;
+    if (errors.size() < 3) {
+        return 0.0;
     }
+    const auto n = errors.size();
     return std::log(errors[n - 1] / errors[n - 2]) / std::log(errors[n - 2] / errors[n - 3]);
 }
 
-#endif // PCSCPROJECT_TESTUTILS_HPP
+/// À retourner à la fin de main() : 0 si tout a réussi.
+inline int report() { return failures == 0 ? 0 : 1; }

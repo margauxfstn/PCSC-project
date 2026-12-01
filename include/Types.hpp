@@ -1,22 +1,20 @@
 /**
  * @file Types.hpp
- * @brief Linear-algebra types shared by the whole library.
+ * @brief Types d'algèbre linéaire utilisés par toute la bibliothèque.
  *
- * Design: every quantity is an Eigen vector, even in the scalar case (a
- * vector of size 1). A single interface then covers functions
- * f : R^n -> R^m, as asked by the teaching team, and the scalar methods are
- * the special case n = m = 1.
+ * Pourquoi des vecteurs partout ? Le TA demande que le code accepte
+ * f : R^n -> R^m. Au lieu d'écrire le code deux fois (scalaire et système),
+ * on écrit tout avec des vecteurs : le cas scalaire est simplement un
+ * vecteur de taille 1.
  */
-
-#ifndef PCSCPROJECT_TYPES_HPP
-#define PCSCPROJECT_TYPES_HPP
+#pragma once
 
 #include <Eigen/Dense>
 
-/// Column vector of doubles (unknowns x, values f(x)).
-using Vector = Eigen::VectorXd;
+// "using" crée un alias : on écrit Vector au lieu de Eigen::VectorXd.
+using Vector = Eigen::VectorXd; ///< vecteur de doubles de taille dynamique
+using Matrix = Eigen::MatrixXd; ///< matrice de doubles (dérivée / jacobienne)
 
-/// Dense matrix of doubles (Jacobian matrices).
-using Matrix = Eigen::MatrixXd;
-
-#endif // PCSCPROJECT_TYPES_HPP
+/// Transforme un nombre en vecteur de taille 1.
+// "inline" permet de définir la fonction dans un .hpp sans erreur au link.
+inline Vector toVector(double value) { return Vector::Constant(1, value); }

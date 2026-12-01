@@ -1,13 +1,14 @@
 /**
  * @file main.cpp
- * @brief Central executable: reads an input file, solves f(x) = 0, prints the result.
+ * @brief Exécutable central.
  *
- * Usage: ./solver <input_file>
+ * Usage : ./solver <fichier_d_entree>
+ * Code de sortie : 0 convergé, 1 erreur d'entrée, 2 pas convergé.
  *
- * Exit codes: 0 converged, 1 error (bad input...), 2 did not converge.
+ * main() raconte seulement l'histoire d'une exécution :
+ * lire -> construire -> résoudre -> écrire.
  */
-
-#include <fstream>
+#include <exception>
 #include <iostream>
 
 #include "Config.hpp"
@@ -15,35 +16,30 @@
 #include "ResultWriter.hpp"
 #include "SolverFactory.hpp"
 
+// argc = nombre d'arguments, argv = les arguments (argv[0] = nom du programme).
 int main(int argc, char *argv[]) {
     if (argc != 2) {
         std::cerr << "Usage: " << argv[0] << " <input_file>\n";
         return 1;
     }
     try {
-        // 1. read the input   2. build the objects   3. solve   4. write
-        const Config cfg = ConfigReader().read(argv[1]);
-        const FunctionLibrary library;
-        const SolverFactory factory(library);
-        const auto f = factory.makeFunction(cfg);
-        const auto solver = factory.makeSolver(cfg);
+        // 1. lire
+        const Config config = Config::fromFile(argv[1]);
+        const bool showHistory = config.get<bool>("print_history", false);
 
+        // 2. construire ("auto" : le compilateur déduit le type)
+        const auto f = makeFunction(config.getString("function"));
+        const auto solver = SolverFactory::create(config);
+
+        // 3. résoudre (*f : l'objet pointé)
         const Result result = solver->solve(*f);
 
-        const bool showHistory = cfg.getBool("print_history", false);
-        if (cfg.has("output")) {
-            std::ofstream file(cfg.getString("output"));
-            if (!file) {
-                std::cerr << "Error: cannot write to " << cfg.getString("output") << "\n";
-                return 1;
-            }
-            ResultWriter(file).write(solver->name(), result, showHistory);
-        } else {
-            ResultWriter(std::cout).write(solver->name(), result, showHistory);
-        }
+        // 4. écrire
+        ResultWriter(std::cout).write(solver->name(), result, showHistory);
         return result.converged() ? 0 : 2;
-    } catch (const std::exception &e) {
-        std::cerr << "Error: " << e.what() << "\n";
+    } catch (const std::exception &error) {
+        // Attrape toutes nos erreurs (elles héritent de std::exception).
+        std::cerr << "Error: " << error.what() << '\n';
         return 1;
     }
 }

@@ -1,57 +1,64 @@
 /**
  * @file Config.hpp
- * @brief Key/value parameters of a run, and the reader of input files.
+ * @brief Lecture du fichier d'entrée "clé = valeur".
  */
-
-#ifndef PCSCPROJECT_CONFIG_HPP
-#define PCSCPROJECT_CONFIG_HPP
+#pragma once
 
 #include <istream>
 #include <map>
+#include <sstream>
 #include <string>
 
+#include "Exceptions.hpp"
 #include "Types.hpp"
 
 /**
- * @brief Parameters of a run as "key = value" pairs, with typed getters.
+ * @brief Les réglages d'une exécution.
  *
- * Every getter throws ConfigError when the key is missing or the value
- * cannot be converted; the overloads with a default value never complain
- * about a missing key.
+ * Cette classe ne fait QUE lire et convertir les valeurs. Elle ne connaît pas
+ * les solveurs (une classe = une responsabilité, cours semaine 9).
  */
 class Config {
 public:
-    /// Sets (or overwrites) a key.
-    void set(const std::string &key, const std::string &value);
-    /// True if the key is present.
-    bool has(const std::string &key) const;
+    /// Lit depuis n'importe quel flux (fichier ou texte, pratique en test).
+    explicit Config(std::istream &input);
 
-    const std::string &getString(const std::string &key) const;
-    double getDouble(const std::string &key) const;
-    double getDouble(const std::string &key, double defaultValue) const;
-    int getInt(const std::string &key) const;
-    int getInt(const std::string &key, int defaultValue) const;
-    /// Accepts true/false, yes/no, 1/0.
-    bool getBool(const std::string &key, bool defaultValue) const;
-    /// Values separated by commas and/or spaces, e.g. "1.0, 2.5".
+    /// Ouvre un fichier et le lit. "static" : s'appelle sans objet,
+    /// Config::fromFile("...").
+    static Config fromFile(const std::string &path);
+
+    bool has(const std::string &key) const;
+    std::string getString(const std::string &key) const;
+    /// Liste de nombres séparés par des espaces, ex. "x0 = 1 0.5".
     Vector getVector(const std::string &key) const;
+
+    /// Valeur obligatoire de type T (double, int, bool...).
+    template <typename T>
+    T get(const std::string &key) const;
+
+    /// Valeur facultative : rend fallback si la clé est absente.
+    template <typename T>
+    T get(const std::string &key, const T &fallback) const;
 
 private:
     std::map<std::string, std::string> values_;
 };
 
-/**
- * @brief Reads a Config from a text file.
- *
- * Format: one "key = value" per line; empty lines and lines starting with
- * '#' are ignored.
- */
-class ConfigReader {
-public:
-    /// @throws ConfigError if the file cannot be opened or a line is invalid
-    Config read(const std::string &path) const;
-    /// Same as read() on an already opened stream (handy for tests).
-    Config parse(std::istream &in) const;
-};
+// Les templates doivent être définis dans le .hpp (cours, semaine 6) : le
+// compilateur a besoin du code pour fabriquer la version de chaque type T.
+template <typename T>
+T Config::get(const std::string &key) const {
+    std::istringstream stream(getString(key));
+    T value{};
+    std::string extra;
+    // Échec si la conversion rate OU s'il reste des caractères (ex. "12abc").
+    if (!(stream >> std::boolalpha >> value) || (stream >> extra)) {
+        throw InputError("invalid value for key '" + key + "': " + getString(key));
+    }
+    return value;
+}
 
-#endif // PCSCPROJECT_CONFIG_HPP
+template <typename T>
+T Config::get(const std::string &key, const T &fallback) const {
+    return has(key) ? get<T>(key) : fallback;
+}

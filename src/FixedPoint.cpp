@@ -1,40 +1,39 @@
 /**
  * @file FixedPoint.cpp
- * @brief Implementation of the fixed-point iteration.
+ * @brief Implémentation du point fixe.
  */
-
 #include "FixedPoint.hpp"
 
 #include <utility>
 
 #include "Exceptions.hpp"
 
-FixedPoint::FixedPoint(Vector x0, std::unique_ptr<Function> phi, double relaxation,
-                       double tol, int maxIter)
-    : IterativeRootFinder(tol, maxIter), x0_(std::move(x0)), phi_(std::move(phi)),
-      relaxation_(relaxation) {}
+FixedPoint::FixedPoint(Vector x0, std::unique_ptr<Function> phi, double tolerance,
+                       int maxIterations)
+    : IterativeRootFinder(tolerance, maxIterations),
+      x0_(std::move(x0)),
+      phi_(std::move(phi)) {} // un unique_ptr ne se copie pas, il se déplace
 
 Vector FixedPoint::initialize(const Function &f) {
-    // A fixed point x = phi(x) only makes sense when phi maps R^n to R^n.
-    if (f.inputDim() != f.outputDim()) {
-        throw DimensionError("fixed-point iteration needs a square system (n == m)");
+    if (x0_.size() != f.inputSize()) {
+        throw InputError("x0 does not have the size expected by the function");
     }
-    if (phi_ && (phi_->inputDim() != f.inputDim() || phi_->outputDim() != f.inputDim())) {
-        throw DimensionError("phi must map R^n to R^n with the same n as f");
-    }
-    if (x0_.size() != f.inputDim()) {
-        throw DimensionError("initial guess has the wrong size");
+    if (phi_) {
+        // phi doit aller de R^n dans R^n.
+        if (phi_->inputSize() != f.inputSize() || phi_->outputSize() != f.inputSize()) {
+            throw InputError("phi does not have the right dimensions");
+        }
+    } else if (f.inputSize() != f.outputSize()) {
+        throw InputError("phi(x) = x - f(x) needs as many equations as unknowns");
     }
     return x0_;
 }
 
-Vector FixedPoint::step(const Function &f, const Vector &x) {
-    return applyPhi(f, x);
-}
-
 Vector FixedPoint::applyPhi(const Function &f, const Vector &x) const {
     if (phi_) {
-        return (*phi_)(x);
+        return (*phi_)(x); // *phi_ est l'objet, puis on l'appelle comme une fonction
     }
-    return x - relaxation_ * f(x);
+    return x - f(x);
 }
+
+Vector FixedPoint::step(const Function &f, const Vector &x) { return applyPhi(f, x); }

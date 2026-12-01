@@ -1,30 +1,24 @@
 /**
  * @file ResultWriter.hpp
- * @brief Prints the outcome of a run.
+ * @brief Affichage d'un résultat.
  */
-
-#ifndef PCSCPROJECT_RESULTWRITER_HPP
-#define PCSCPROJECT_RESULTWRITER_HPP
+#pragma once
 
 #include <ostream>
 #include <string>
 
 #include "Result.hpp"
 
-/// Writes a Result in a human-readable form to any output stream
-/// (std::cout, a file, a string stream in the tests).
+/**
+ * @brief Écrit un Result dans un flux (écran, fichier, texte de test).
+ */
 class ResultWriter {
 public:
-    /// @param out       destination (must outlive the writer)
-    /// @param precision number of significant digits
-    explicit ResultWriter(std::ostream &out, int precision = 15);
+    /// On garde une référence : le flux doit vivre plus longtemps que l'objet.
+    explicit ResultWriter(std::ostream &out) : out_(out) {}
 
-    /// @param showHistory also print every iterate x_k
-    void write(const std::string &methodName, const Result &result, bool showHistory) const;
+    void write(const std::string &method, const Result &result, bool showHistory);
 
 private:
     std::ostream &out_;
-    int precision_;
 };
-
-#endif // PCSCPROJECT_RESULTWRITER_HPP

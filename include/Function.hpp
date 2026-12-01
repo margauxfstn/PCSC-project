@@ -1,83 +1,86 @@
 /**
  * @file Function.hpp
- * @brief Abstract function f : R^n -> R^m and a lambda-based implementation.
+ * @brief Une fonction f : R^n -> R^m, avec une dérivée facultative.
  */
-
-#ifndef PCSCPROJECT_FUNCTION_HPP
-#define PCSCPROJECT_FUNCTION_HPP
+#pragma once
 
 #include <functional>
+#include <memory>
+#include <string>
 
 #include "Types.hpp"
 
 /**
- * @brief Abstract vector function f : R^n -> R^m.
+ * @brief Classe abstraite : "quelque chose que l'on peut évaluer en x".
  *
- * Only the evaluation is mandatory. The Jacobian is optional: methods that
- * do not need it (bisection, fixed point) never ask for it, and methods that
- * need it get it through a JacobianStrategy, which can either call
- * jacobian() or approximate it by finite differences.
+ * Les solveurs ne connaissent que cette interface. Ils ne savent pas si f est
+ * une lambda, un tableau de valeurs ou une formule lue dans un fichier : on
+ * peut donc ajouter ces cas plus tard sans modifier les solveurs.
  */
 class Function {
 public:
-    /// @param inputDim  n, size of x
-    /// @param outputDim m, size of f(x)
-    /// @throws DimensionError if a dimension is not positive
-    Function(int inputDim, int outputDim);
+    /// @param inputSize  n, taille de x
+    /// @param outputSize m, taille de f(x)
+    Function(int inputSize, int outputSize);
 
-    /// Virtual destructor: required in any polymorphic base class, so that
-    /// deleting a derived object through a Function pointer is correct.
+    /// Destructeur virtuel : obligatoire quand on détruit un objet fille à
+    /// travers un pointeur sur la classe mère.
     virtual ~Function() = default;
 
-    /// Evaluates f(x). @p x must have size inputDim().
+    /// Évalue f(x). "= 0" : méthode virtuelle pure, chaque fille doit l'écrire.
+    /// operator() permet d'écrire f(x) comme en maths (c'est un foncteur).
     virtual Vector operator()(const Vector &x) const = 0;
 
-    /// True if jacobian() is implemented by this function.
-    virtual bool hasJacobian() const { return false; }
+    /// La fonction fournit-elle sa dérivée ? Par défaut non.
+    /// Les solveurs le vérifient AVANT de commencer à calculer.
+    virtual bool hasDerivative() const { return false; }
 
-    /// Analytical Jacobian J(x) (m x n matrix, J_ij = df_i/dx_j).
-    /// @throws DerivativeError by default (no analytical Jacobian).
-    virtual Matrix jacobian(const Vector &x) const;
+    /// Dérivée de f en x : matrice jacobienne m x n (1 x 1 en scalaire).
+    /// Par défaut, lève InputError.
+    virtual Matrix derivative(const Vector &x) const;
 
-    int inputDim() const { return inputDim_; }   ///< n
-    int outputDim() const { return outputDim_; } ///< m
-    /// True for a scalar function R -> R.
-    bool isScalar() const { return inputDim_ == 1 && outputDim_ == 1; }
+    int inputSize() const { return inputSize_; }
+    int outputSize() const { return outputSize_; }
+    bool isScalar() const { return inputSize_ == 1 && outputSize_ == 1; }
 
 private:
-    int inputDim_;
-    int outputDim_;
+    int inputSize_;
+    int outputSize_;
 };
 
 /**
- * @brief Function defined by C++ callables (lambdas, std::function).
+ * @brief Fonction construite à partir de lambdas (cours, semaine 7).
  *
- * Example (scalar case):
- * @code
- * auto f = LambdaFunction::scalar([](double x) { return x * x - 2.0; },
- *                                 [](double x) { return 2.0 * x; });
- * @endcode
+ * std::function est une "boîte" qui peut contenir une lambda, un foncteur ou
+ * une fonction ordinaire ayant la bonne signature.
  */
 class LambdaFunction : public Function {
 public:
-    using Fn = std::function<Vector(const Vector &)>;    ///< x -> f(x)
-    using JacobianFn = std::function<Matrix(const Vector &)>; ///< x -> J(x)
-    using ScalarFn = std::function<double(double)>;      ///< x -> f(x) in R
+    using Value = std::function<Vector(const Vector &)>;
+    using Derivative = std::function<Matrix(const Vector &)>;
 
-    /// @param jacobian may be empty: then hasJacobian() is false.
-    LambdaFunction(int inputDim, int outputDim, Fn f, JacobianFn jacobian = nullptr);
+    /// @param jacobian peut être omise (nullptr) : pas de dérivée.
+    LambdaFunction(int inputSize, int outputSize, Value value, Derivative jacobian = nullptr);
 
-    /// Builds a scalar function R -> R from double -> double callables.
-    /// @param df derivative, may be empty.
-    static LambdaFunction scalar(ScalarFn f, ScalarFn df = nullptr);
-
+    // "override" : le compilateur vérifie qu'on remplace bien une méthode
+    // virtuelle de la classe mère.
     Vector operator()(const Vector &x) const override;
-    bool hasJacobian() const override { return static_cast<bool>(jacobian_); }
-    Matrix jacobian(const Vector &x) const override;
+    bool hasDerivative() const override;
+    Matrix derivative(const Vector &x) const override;
 
 private:
-    Fn f_;
-    JacobianFn jacobian_;
+    Value value_;
+    Derivative derivative_;
 };
 
-#endif // PCSCPROJECT_FUNCTION_HPP
+/// Raccourci pour le cas scalaire : on donne des lambdas double -> double.
+/// Retourne un unique_ptr : l'appelant devient propriétaire de l'objet, qui
+/// sera détruit automatiquement (pas de delete à écrire).
+std::unique_ptr<Function> makeScalarFunction(std::function<double(double)> f,
+                                             std::function<double(double)> df = nullptr);
+
+/// Évalue une fonction scalaire sur un simple double.
+double evaluateScalar(const Function &f, double x);
+
+/// Lève InputError si f n'est pas scalaire.
+void requireScalar(const Function &f, const std::string &methodName);

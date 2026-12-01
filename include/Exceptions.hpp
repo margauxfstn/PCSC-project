@@ -1,56 +1,38 @@
 /**
  * @file Exceptions.hpp
- * @brief Exception hierarchy of the root-finding library.
+ * @brief Les erreurs que la bibliothèque peut lever.
  *
- * Two kinds of errors are distinguished:
- *  - wrong use of the library (bad interval, wrong dimensions, missing
- *    derivative, bad input file): an exception reaches the caller;
- *  - numerical breakdown during the iterations (e.g. singular Jacobian):
- *    IterativeRootFinder::solve() catches it and reports it in the Result,
- *    because it is a legitimate outcome of a run, not a programming error.
+ * Cours (semaine 7) : une exception hérite de std::runtime_error, ce qui
+ * donne gratuitement la méthode what() avec le message d'erreur.
+ *
+ * Il y a deux familles :
+ *  - InputError     : l'utilisateur a demandé quelque chose d'impossible
+ *                     (mauvais intervalle, clé manquante, pas de dérivée...).
+ *                     Le programme s'arrête avec un message.
+ *  - NumericalError : la méthode est bloquée pendant le calcul (dérivée
+ *                     nulle). Ce n'est pas un bug : la boucle l'attrape et la
+ *                     note dans le résultat.
  */
-
-#ifndef PCSCPROJECT_EXCEPTIONS_HPP
-#define PCSCPROJECT_EXCEPTIONS_HPP
+#pragma once
 
 #include <stdexcept>
-#include <string>
 
-/// Base class of all errors raised by the library.
-class SolverException : public std::runtime_error {
+/// Classe mère de toutes les erreurs de la bibliothèque.
+class SolverError : public std::runtime_error {
 public:
-    explicit SolverException(const std::string &msg) : std::runtime_error(msg) {}
+    // "using" réutilise les constructeurs de la classe mère : on peut donc
+    // écrire SolverError("message") sans réécrire de constructeur.
+    using std::runtime_error::runtime_error;
 };
 
-/// The bracketing interval [a,b] is invalid (a >= b or no sign change).
-class InvalidInterval : public SolverException {
+/// Entrée invalide.
+class InputError : public SolverError {
 public:
-    explicit InvalidInterval(const std::string &msg) : SolverException(msg) {}
+    using SolverError::SolverError;
 };
 
-/// A derivative (Jacobian) was requested but is not available.
-class DerivativeError : public SolverException {
+/// La méthode ne peut pas continuer le calcul.
+class NumericalError : public SolverError {
 public:
-    explicit DerivativeError(const std::string &msg) : SolverException(msg) {}
+    using SolverError::SolverError;
 };
-
-/// Sizes of vectors/functions do not match (e.g. bisection on R^2).
-class DimensionError : public SolverException {
-public:
-    explicit DimensionError(const std::string &msg) : SolverException(msg) {}
-};
-
-/// The input file is malformed (missing key, bad number, unknown name).
-class ConfigError : public SolverException {
-public:
-    explicit ConfigError(const std::string &msg) : SolverException(msg) {}
-};
-
-/// The iteration cannot continue (e.g. singular Jacobian, zero slope).
-/// Caught by IterativeRootFinder::solve() and turned into Status::Breakdown.
-class NumericalBreakdown : public SolverException {
-public:
-    explicit NumericalBreakdown(const std::string &msg) : SolverException(msg) {}
-};
-
-#endif // PCSCPROJECT_EXCEPTIONS_HPP

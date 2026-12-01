@@ -1,47 +1,44 @@
 /**
  * @file Newton.hpp
- * @brief Newton-like methods for f : R^n -> R^m.
+ * @brief Méthode de Newton, et base des méthodes qui lui ressemblent.
  */
+#pragma once
 
-#ifndef PCSCPROJECT_NEWTON_HPP
-#define PCSCPROJECT_NEWTON_HPP
-
-#include <memory>
+#include <string>
 
 #include "IterativeRootFinder.hpp"
-#include "JacobianStrategy.hpp"
 
 /**
- * @brief Newton iteration x_{k+1} = x_k - J_k^{-1} f(x_k).
+ * @brief x_{k+1} = x_k + delta, où A delta = -f(x_k).
  *
- * The matrix J_k is given by a JacobianStrategy, so the same class
- * implements Newton, modified Newton and the chord method (see
- * JacobianStrategy). The linear system J_k d = f(x_k) is solved with Eigen
- * (column-pivoting QR); J_k is never inverted. When m > n this gives the
- * least-squares step (Gauss-Newton).
+ * Newton, Newton modifié et la corde font exactement la même étape. La SEULE
+ * différence est la matrice A :
+ *  - Newton         : A = f'(x_k)                      (cette classe)
+ *  - ModifiedNewton : A = f'(x_0), calculée une fois
+ *  - Chord          : A = (f(b) - f(a)) / (b - a)
+ * On met donc A dans une méthode virtuelle, iterationMatrix(), que les classes
+ * filles remplacent. Aucun code n'est recopié.
  *
- * With the analytical Jacobian, convergence is quadratic near a simple
- * root, and only linear near a multiple root.
+ * Fonctionne pour les systèmes (n équations, n inconnues).
  */
 class Newton : public IterativeRootFinder {
 public:
-    /// @param x0       initial guess
-    /// @param jacobian how J_k is obtained (owned by the solver)
-    /// @throws std::invalid_argument if @p jacobian is null
-    Newton(Vector x0, std::unique_ptr<JacobianStrategy> jacobian, double tol, int maxIter);
+    /// @param x0 point de départ (taille 1 en scalaire)
+    Newton(Vector x0, double tolerance, int maxIterations);
 
-    /// e.g. "Newton (analytic Jacobian)".
-    std::string name() const override;
+    std::string name() const override { return "Newton"; }
 
 protected:
-    /// @throws DimensionError if x0 does not have size f.inputDim()
-    Vector initialize(const Function &f) override;
-    /// @throws NumericalBreakdown if J_k is rank deficient
-    Vector step(const Function &f, const Vector &x) override;
+    // "final" : les filles n'ont pas à changer ces deux étapes.
+    Vector initialize(const Function &f) final;
+    Vector step(const Function &f, const Vector &x) final;
+
+    /// Vérifie ce dont la méthode a besoin et remet son état à zéro.
+    virtual void prepare(const Function &f);
+
+    /// La matrice A de l'itération.
+    virtual Matrix iterationMatrix(const Function &f, const Vector &x);
 
 private:
     Vector x0_;
-    std::unique_ptr<JacobianStrategy> jacobian_;
 };
-
-#endif // PCSCPROJECT_NEWTON_HPP

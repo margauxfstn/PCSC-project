@@ -1,10 +1,8 @@
 /**
  * @file RootFinder.hpp
- * @brief Most general interface of a root finder.
+ * @brief Interface la plus générale d'un solveur.
  */
-
-#ifndef PCSCPROJECT_ROOTFINDER_HPP
-#define PCSCPROJECT_ROOTFINDER_HPP
+#pragma once
 
 #include <string>
 
@@ -12,23 +10,18 @@
 #include "Result.hpp"
 
 /**
- * @brief Abstract root finder: "give me f, I return an approximation of a
- * root x such that f(x) = 0".
+ * @brief "Donne-moi f, je te rends une racine."
  *
- * Design: this interface says nothing about iterations or tolerances,
- * because not every root finder is iterative (e.g. the closed-form formula
- * for a quadratic equation). Iterative methods derive from
- * IterativeRootFinder.
+ * Remarque 5 du TA : tous les solveurs ne sont pas itératifs (formule du
+ * second degré). Cette classe ne parle donc ni de tolérance ni d'itérations.
  */
 class RootFinder {
 public:
     virtual ~RootFinder() = default;
 
-    /// Searches a root of @p f.
+    /// Cherche x tel que f(x) = 0.
     virtual Result solve(const Function &f) = 0;
 
-    /// Name of the method, used in the output.
+    /// Nom de la méthode, pour l'affichage et les messages.
     virtual std::string name() const = 0;
 };
-
-#endif // PCSCPROJECT_ROOTFINDER_HPP

@@ -1,52 +1,50 @@
 /**
  * @file Bisection.cpp
- * @brief Implementation of the bisection method.
+ * @brief Implémentation de la bissection.
  */
-
 #include "Bisection.hpp"
 
-#include <string>
+#include <cmath>
 
 #include "Exceptions.hpp"
 
-namespace {
-/// Evaluates a scalar function at a double (helper to avoid Vector noise).
-double evalScalar(const Function &f, double x) {
-    return f(Vector::Constant(1, x))(0);
-}
-} // namespace
-
-Bisection::Bisection(double a, double b, double tol, int maxIter)
-    : IterativeRootFinder(tol, maxIter), a0_(a), b0_(b), a_(a), b_(b), fa_(0.0) {
+Bisection::Bisection(double a, double b, double tolerance, int maxIterations)
+    : IterativeRootFinder(tolerance, maxIterations), a_(a), b_(b) {
     if (!(a < b)) {
-        throw InvalidInterval("bisection needs a < b");
+        throw InputError("bisection needs an interval with a < b");
     }
 }
 
 Vector Bisection::initialize(const Function &f) {
-    if (!f.isScalar()) {
-        throw DimensionError("bisection only applies to scalar functions R -> R");
+    requireScalar(f, name());
+
+    const double fa = evaluateScalar(f, a_);
+    const double fb = evaluateScalar(f, b_);
+    if (!std::isfinite(fa) || !std::isfinite(fb)) {
+        throw InputError("f must be finite at both ends of the interval");
     }
-    a_ = a0_;
-    b_ = b0_;
-    fa_ = evalScalar(f, a_);
-    const double fb = evalScalar(f, b_);
-    if (fa_ * fb > 0.0) {
-        throw InvalidInterval("f(a) and f(b) must have opposite signs on [" +
-                              std::to_string(a_) + ", " + std::to_string(b_) + "]");
+    if (fa * fb > 0.0) {
+        throw InputError("f(a) and f(b) must have opposite signs");
     }
-    return Vector::Constant(1, 0.5 * (a_ + b_));
+
+    // On repart toujours de l'intervalle initial : le même solveur peut ainsi
+    // être utilisé plusieurs fois.
+    left_ = a_;
+    right_ = b_;
+    leftValue_ = fa;
+    return toVector(0.5 * (left_ + right_)); // x_0 = milieu
 }
 
 Vector Bisection::step(const Function &f, const Vector &x) {
-    // x is the midpoint of the current interval: keep the half containing a root
-    const double mid = x(0);
-    const double fm = evalScalar(f, mid);
-    if (fa_ * fm <= 0.0) {
-        b_ = mid;
+    // x est le milieu de l'intervalle courant.
+    const double middle = x(0);
+    const double middleValue = evaluateScalar(f, middle);
+
+    if (leftValue_ * middleValue <= 0.0) {
+        right_ = middle; // changement de signe à gauche
     } else {
-        a_ = mid;
-        fa_ = fm;
+        left_ = middle; // changement de signe à droite
+        leftValue_ = middleValue;
     }
-    return Vector::Constant(1, 0.5 * (a_ + b_));
+    return toVector(0.5 * (left_ + right_));
 }

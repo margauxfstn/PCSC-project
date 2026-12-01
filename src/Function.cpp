@@ -1,52 +1,78 @@
 /**
  * @file Function.cpp
- * @brief Implementation of Function and LambdaFunction.
+ * @brief Implémentation de Function et LambdaFunction.
  */
-
 #include "Function.hpp"
 
-#include <string>
 #include <utility>
 
 #include "Exceptions.hpp"
 
-Function::Function(int inputDim, int outputDim)
-    : inputDim_(inputDim), outputDim_(outputDim) {
-    if (inputDim <= 0 || outputDim <= 0) {
-        throw DimensionError("function dimensions must be positive");
+Function::Function(int inputSize, int outputSize)
+    : inputSize_(inputSize), outputSize_(outputSize) { // liste d'initialisation
+    if (inputSize <= 0 || outputSize <= 0) {
+        throw InputError("the dimensions of a function must be positive");
     }
 }
 
-Matrix Function::jacobian(const Vector & /*x*/) const {
-    throw DerivativeError("this function has no analytical Jacobian "
-                          "(use finite differences instead)");
+Matrix Function::derivative(const Vector & /*x*/) const {
+    // Le nom du paramètre est en commentaire car on ne l'utilise pas.
+    throw InputError("this function does not provide a derivative");
 }
 
-LambdaFunction::LambdaFunction(int inputDim, int outputDim, Fn f, JacobianFn jacobian)
-    : Function(inputDim, outputDim), f_(std::move(f)), jacobian_(std::move(jacobian)) {}
-
-LambdaFunction LambdaFunction::scalar(ScalarFn f, ScalarFn df) {
-    // Wrap the double -> double callables into Vector -> Vector ones.
-    Fn vf = [f](const Vector &x) { return Vector::Constant(1, f(x(0))); };
-    JacobianFn vdf = nullptr;
-    if (df) {
-        vdf = [df](const Vector &x) { return Matrix::Constant(1, 1, df(x(0))); };
+LambdaFunction::LambdaFunction(int inputSize, int outputSize, Value value, Derivative jacobian)
+    : Function(inputSize, outputSize), // on appelle d'abord le constructeur mère
+      value_(std::move(value)),        // std::move : on transfère sans copier
+      derivative_(std::move(jacobian)) {
+    if (!value_) {
+        throw InputError("a LambdaFunction needs a function to evaluate");
     }
-    return LambdaFunction(1, 1, std::move(vf), std::move(vdf));
 }
 
 Vector LambdaFunction::operator()(const Vector &x) const {
-    if (x.size() != inputDim()) {
-        throw DimensionError("function expects an input of size " +
-                             std::to_string(inputDim()) + ", got " +
-                             std::to_string(x.size()));
+    if (x.size() != inputSize()) {
+        throw InputError("wrong size for the argument of the function");
     }
-    return f_(x);
+    return value_(x);
 }
 
-Matrix LambdaFunction::jacobian(const Vector &x) const {
-    if (!jacobian_) {
-        return Function::jacobian(x); // throws DerivativeError
+bool LambdaFunction::hasDerivative() const {
+    // Un std::function vide vaut "false".
+    return static_cast<bool>(derivative_);
+}
+
+Matrix LambdaFunction::derivative(const Vector &x) const {
+    if (!derivative_) {
+        return Function::derivative(x); // lève l'erreur de la classe mère
     }
-    return jacobian_(x);
+    return derivative_(x);
+}
+
+std::unique_ptr<Function> makeScalarFunction(std::function<double(double)> f,
+                                             std::function<double(double)> df) {
+    if (!f) {
+        throw InputError("a scalar function needs a function to evaluate");
+    }
+    // On "emballe" la fonction double -> double dans une fonction vectorielle.
+    // [f] est la capture : la lambda garde une copie de f.
+    LambdaFunction::Value value = [f](const Vector &x) -> Vector {
+        return toVector(f(x(0)));
+    };
+
+    LambdaFunction::Derivative jacobian; // vide par défaut
+    if (df) {
+        jacobian = [df](const Vector &x) -> Matrix {
+            return Matrix::Constant(1, 1, df(x(0)));
+        };
+    }
+    // make_unique crée l'objet sur le tas et rend un unique_ptr.
+    return std::make_unique<LambdaFunction>(1, 1, std::move(value), std::move(jacobian));
+}
+
+double evaluateScalar(const Function &f, double x) { return f(toVector(x))(0); }
+
+void requireScalar(const Function &f, const std::string &methodName) {
+    if (!f.isScalar()) {
+        throw InputError(methodName + " only works for scalar functions");
+    }
 }

@@ -1,33 +1,28 @@
 /**
  * @file AitkenFixedPoint.hpp
- * @brief Fixed-point iteration accelerated by Aitken's delta-squared process.
+ * @brief Point fixe accéléré par le procédé Delta^2 d'Aitken.
  */
+#pragma once
 
-#ifndef PCSCPROJECT_AITKENFIXEDPOINT_HPP
-#define PCSCPROJECT_AITKENFIXEDPOINT_HPP
+#include <string>
 
 #include "FixedPoint.hpp"
 
 /**
- * @brief Aitken-accelerated fixed point (Steffensen's form).
+ * @brief À partir de x, on calcule y = phi(x) et z = phi(y), puis
+ *        x_suivant = x - (y - x)^2 / (z - 2y + x).
  *
- * From x_k, compute y = phi(x_k), z = phi(y), then
- * x_{k+1} = x_k - (y - x_k)^2 / (z - 2y + x_k).
- * Each step costs two evaluations of phi. Turns a linearly convergent
- * fixed-point iteration into a (generally) quadratically convergent one.
- *
- * Design: derives from FixedPoint and reuses applyPhi(); only step()
- * changes. Limitation: for systems the formula is applied component by
- * component, which is a heuristic, not the true vector extrapolation.
+ * On repart du point accéléré (forme de Steffensen) : la convergence devient
+ * en général quadratique, sans dérivée. Chaque itération coûte deux
+ * évaluations de phi. Limite : fonctions scalaires seulement.
  */
 class AitkenFixedPoint : public FixedPoint {
 public:
-    using FixedPoint::FixedPoint; ///< same constructor as FixedPoint
+    using FixedPoint::FixedPoint;
 
-    std::string name() const override { return "fixed point + Aitken"; }
+    std::string name() const override { return "fixed point with Aitken"; }
 
 protected:
+    Vector initialize(const Function &f) override;
     Vector step(const Function &f, const Vector &x) override;
 };
-
-#endif // PCSCPROJECT_AITKENFIXEDPOINT_HPP
