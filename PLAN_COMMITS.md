@@ -38,7 +38,7 @@ seule source dans la bibliothèque :
 add_library(rootfinding
     src/Function.cpp)
 ```
-(pas encore les sections « Exécutable central » ni « Tests »).
+(pas encore les sections « Main executable » ni « Tests »).
 
 ---
 
@@ -61,7 +61,7 @@ add_library(rootfinding
 `src/FunctionLibrary.cpp` en gardant **seulement** `x2_minus_2` et
 `circle_line` ; retirer :
 - les blocs `x2_minus_2_no_derivative`, `x_minus_cos`, `cubic`, `double_root` ;
-- toute la section `// --- fonctions d'itération phi ...` (`cos`, `cubic_phi`).
+- toute la section `// --- iteration functions phi ...` (`cos`, `cubic_phi`).
 
 **Modifier** `CMakeLists.txt` — après `src/IterativeRootFinder.cpp` :
 ```cmake
@@ -77,7 +77,7 @@ add_library(rootfinding
 
 **Créer (réduit)** `tests/CMakeLists.txt` :
 ```cmake
-# Tests unitaires : un exécutable par fichier test_<nom>.cpp
+# Unit tests: one executable per test_<name>.cpp file
 foreach(name IN ITEMS bisection)
     add_executable(test_${name} test_${name}.cpp)
     target_link_libraries(test_${name} PRIVATE rootfinding)
@@ -103,10 +103,10 @@ endforeach()
 
 **Créer (réduit)** `tests/test_newton.cpp` — retirer :
 - `#include "Chord.hpp"` et `#include "ModifiedNewton.hpp"` ;
-- le bloc `// Newton modifié : ordre 1` (commentaire + 4 lignes + ligne vide) ;
+- le bloc `// modified Newton: order 1` (commentaire + 4 lignes + ligne vide) ;
 - dans le bloc `// corde` : le commentaire et les 4 lignes `Chord chord...`,
   `const Result c...`, et les 2 `CHECK` (**garder** `const auto noDerivative = ...`) ;
-- `Chord flat(...)` et `CHECK(flat.solve(*f)...)` (le commentaire devient `// blocage : dérivée nulle`) ;
+- `Chord flat(...)` et `CHECK(flat.solve(*f)...)` (le commentaire devient `// breakdown: zero derivative`) ;
 - `CHECK_THROWS(chord.solve(*system), InputError);` ;
 - les 2 lignes `ModifiedNewton modifiedForSystem...` / `CHECK(modifiedForSystem...)`
   (et la ligne vide avant).
@@ -120,9 +120,9 @@ endforeach()
           return makeScalarFunction([](double x) { return x * x - 2.0; });
       }
   ```
-  puis, juste avant `circle_line` (sa section `// --- système...`) :
+  puis, juste avant `circle_line` (sa section `// --- system...`) :
   ```cpp
-      if (name == "double_root") { // racine double en 1 : Newton ralentit
+      if (name == "double_root") { // double root at 1: Newton slows down
           return makeScalarFunction([](double x) { return (x - 1.0) * (x - 1.0); },
                                     [](double x) { return 2.0 * (x - 1.0); });
       }
@@ -140,7 +140,7 @@ endforeach()
   - `#include "ModifiedNewton.hpp"` (avant `#include "Newton.hpp"`) ;
   - après le bloc Newton :
     ```cpp
-        // Newton modifié : ordre 1
+        // modified Newton: order 1
         ModifiedNewton modified(toVector(1.5), 1e-10, 100);
         const Result m = modified.solve(*f);
         CHECK(m.converged());
@@ -164,7 +164,7 @@ endforeach()
   - `#include "Chord.hpp"` (premier include après `<cmath>`) ;
   - autour de `const auto noDerivative = ...` :
     ```cpp
-        // corde : ordre 1, sans dérivée
+        // chord: order 1, no derivative
         const auto noDerivative = makeFunction("x2_minus_2_no_derivative");
         Chord chord(toVector(1.0), 0.0, 2.0, 1e-10, 100);
         const Result c = chord.solve(*noDerivative);
@@ -176,7 +176,7 @@ endforeach()
         Chord flat(toVector(0.5), -1.0, 1.0, 1e-10, 100);
         CHECK(flat.solve(*f).status == Status::Breakdown);
     ```
-    (et le commentaire devient `// blocages : dérivée nulle, pente nulle`) ;
+    (et le commentaire devient `// breakdowns: zero derivative, zero slope`) ;
   - après `CHECK_THROWS(newton.solve(*system), ...)` :
     ```cpp
         CHECK_THROWS(chord.solve(*system), InputError);
@@ -190,7 +190,7 @@ endforeach()
 
 **Créer (réduit)** `tests/test_fixed_point.cpp` — retirer :
 - `#include "AitkenFixedPoint.hpp"` ;
-- le bloc `// Aitken : ...` (commentaire + 6 lignes + ligne vide) ;
+- le bloc `// Aitken: ...` (commentaire + 6 lignes + ligne vide) ;
 - `CHECK_THROWS(aitken.solve(*system), InputError);`
 
 **Modifier**
@@ -198,11 +198,11 @@ endforeach()
 - `tests/CMakeLists.txt` : `foreach(name IN ITEMS bisection newton fixed_point)`
 - `src/FunctionLibrary.cpp` — après `x2_minus_2_no_derivative` :
   ```cpp
-      if (name == "x_minus_cos") { // racine : environ 0.739085
+      if (name == "x_minus_cos") { // root: about 0.739085
           return makeScalarFunction([](double x) { return x - std::cos(x); },
                                     [](double x) { return 1.0 + std::sin(x); });
       }
-      if (name == "cubic") { // racine : environ 1.521380
+      if (name == "cubic") { // root: about 1.521380
           return makeScalarFunction([](double x) { return x * x * x - x - 2.0; },
                                     [](double x) { return 3.0 * x * x - 1.0; });
       }
@@ -210,11 +210,11 @@ endforeach()
   et après `double_root`, avant la section système :
   ```cpp
 
-      // --- fonctions d'itération phi pour le point fixe ---------------------
+      // --- iteration functions phi for the fixed-point method ----------------
       if (name == "cos") {
           return makeScalarFunction([](double x) { return std::cos(x); });
       }
-      if (name == "cubic_phi") { // x = racine cubique de (x + 2)
+      if (name == "cubic_phi") { // x = cube root of (x + 2)
           return makeScalarFunction([](double x) { return std::cbrt(x + 2.0); });
       }
   ```
@@ -231,7 +231,7 @@ endforeach()
   - `#include "AitkenFixedPoint.hpp"` (premier include après `<cmath>`) ;
   - après le bloc `plain` :
     ```cpp
-        // Aitken : beaucoup moins d'itérations, ordre proche de 2
+        // Aitken: far fewer iterations, order close to 2
         AitkenFixedPoint aitken(toVector(0.5), nullptr, 1e-10, 100);
         const Result a = aitken.solve(*f);
         CHECK(a.converged());
@@ -249,7 +249,7 @@ endforeach()
 
 **Créer (réduit)** `tests/test_config.cpp` — retirer :
 - `#include "FunctionLibrary.hpp"` et `#include "SolverFactory.hpp"` ;
-- tout le bloc depuis `// fabrique : chaque méthode résout la cubique` jusqu'à
+- tout le bloc depuis `// factory: every method solves the cubic` jusqu'à
   `CHECK_THROWS(makeFunction("unknown"), InputError);` inclus (+ ligne vide).
 
 **Modifier**
@@ -267,7 +267,7 @@ endforeach()
 - `CMakeLists.txt` — après `src/FunctionLibrary.cpp` : `    src/SolverFactory.cpp`
 - `tests/test_config.cpp` : remettre les deux includes et, avant `return report();` :
   ```cpp
-      // fabrique : chaque méthode résout la cubique
+      // factory: every method solves the cubic
       const auto cubic = makeFunction("cubic");
       for (const std::string method :
            {"bisection", "newton", "modified_newton", "chord", "fixed_point", "aitken"}) {
@@ -292,7 +292,7 @@ endforeach()
   - entre le bloc `if(NOT MSVC) ... endif()` et la section Tests :
     ```cmake
 
-    # --- Exécutable central -------------------------------------------------------
+    # --- Main executable ----------------------------------------------------------
     add_executable(solver src/main.cpp)
     target_link_libraries(solver PRIVATE rootfinding)
     ```
@@ -308,7 +308,7 @@ endforeach()
 **Modifier** `tests/CMakeLists.txt` — à la fin :
 ```cmake
 
-# Tests de bout en bout : le programme doit réussir sur chaque exemple
+# End-to-end tests: the program must succeed on every example
 file(GLOB examples ${PROJECT_SOURCE_DIR}/examples/*.cfg)
 foreach(example IN LISTS examples)
     get_filename_component(name ${example} NAME_WE)

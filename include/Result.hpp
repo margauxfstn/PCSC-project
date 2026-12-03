@@ -1,9 +1,9 @@
 /**
  * @file Result.hpp
- * @brief Ce que rend un solveur.
+ * @brief What a solver returns.
  *
- * Remarque du TA : ne pas converger est un résultat possible. On le décrit
- * avec un statut au lieu d'un simple booléen.
+ * TA's remark: not converging is a possible outcome. It is described with a
+ * status instead of a simple boolean.
  */
 #pragma once
 
@@ -12,17 +12,17 @@
 
 #include "Types.hpp"
 
-/// Façon dont le calcul s'est terminé.
-// "enum class" : une liste de valeurs nommées, sans conversion en int.
+/// How the computation ended.
+// "enum class": a list of named values, with no conversion to int.
 enum class Status {
-    Converged,            ///< ||f(x)|| < tolérance
-    MaxIterationsReached, ///< trop d'itérations
-    Diverged,             ///< une valeur est devenue infinie ou NaN
-    Stagnated,            ///< x ne bouge plus mais f(x) n'est pas assez petit
-    Breakdown             ///< la méthode est bloquée (dérivée nulle...)
+    Converged,            ///< ||f(x)|| < tolerance
+    MaxIterationsReached, ///< too many iterations
+    Diverged,             ///< a value became infinite or NaN
+    Stagnated,            ///< x no longer moves but f(x) is not small enough
+    Breakdown             ///< the method is stuck (zero derivative...)
 };
 
-/// Nom lisible d'un statut.
+/// Readable name of a status.
 inline std::string toString(Status status) {
     switch (status) {
         case Status::Converged: return "converged";
@@ -34,15 +34,15 @@ inline std::string toString(Status status) {
     return "unknown";
 }
 
-/// Simple paquet de données (struct : tout est public), sans calcul.
-/// On cherche UNE seule racine.
+/// Plain bundle of data (struct: everything is public), with no computation.
+/// We look for ONE root only.
 struct Result {
-    Vector root;                 ///< dernière approximation
+    Vector root;                 ///< last approximation
     double residual = 0.0;       ///< ||f(root)||
-    int iterations = 0;          ///< nombre d'itérations effectuées
+    int iterations = 0;          ///< number of iterations performed
     Status status = Status::MaxIterationsReached;
-    std::string message;         ///< explication en cas de Breakdown
-    std::vector<Vector> history; ///< x_0, x_1, ... (pour étudier la convergence)
+    std::string message;         ///< explanation in case of Breakdown
+    std::vector<Vector> history; ///< x_0, x_1, ... (to study convergence)
 
     bool converged() const { return status == Status::Converged; }
 };

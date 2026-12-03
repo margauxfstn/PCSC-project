@@ -1,6 +1,6 @@
 /**
  * @file AitkenFixedPoint.hpp
- * @brief Point fixe accéléré par le procédé Delta^2 d'Aitken.
+ * @brief Fixed-point method accelerated by Aitken's Delta^2 process.
  */
 #pragma once
 
@@ -9,12 +9,12 @@
 #include "FixedPoint.hpp"
 
 /**
- * @brief À partir de x, on calcule y = phi(x) et z = phi(y), puis
- *        x_suivant = x - (y - x)^2 / (z - 2y + x).
+ * @brief From x, compute y = phi(x) and z = phi(y), then
+ *        x_next = x - (y - x)^2 / (z - 2y + x).
  *
- * On repart du point accéléré (forme de Steffensen) : la convergence devient
- * en général quadratique, sans dérivée. Chaque itération coûte deux
- * évaluations de phi. Limite : fonctions scalaires seulement.
+ * We restart from the accelerated point (Steffensen form): convergence
+ * usually becomes quadratic, without any derivative. Each iteration costs two
+ * evaluations of phi. Limitation: scalar functions only.
  */
 class AitkenFixedPoint : public FixedPoint {
 public:

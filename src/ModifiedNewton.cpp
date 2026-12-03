@@ -1,18 +1,18 @@
 /**
  * @file ModifiedNewton.cpp
- * @brief Implémentation de Newton modifié.
+ * @brief Implementation of modified Newton.
  */
 #include "ModifiedNewton.hpp"
 
 void ModifiedNewton::prepare(const Function &f) {
-    Newton::prepare(f); // garde la vérification "dérivée disponible"
-    frozen_.reset();    // oublie la matrice d'un calcul précédent
+    Newton::prepare(f); // keeps the "derivative available" check
+    frozen_.reset();    // forgets the matrix of a previous computation
 }
 
 Matrix ModifiedNewton::iterationMatrix(const Function &f, const Vector &x) {
     if (!frozen_) {
-        // Premier appel : x vaut x_0.
+        // First call: x is x_0.
         frozen_ = Newton::iterationMatrix(f, x);
     }
-    return *frozen_; // * donne la valeur contenue dans l'optional
+    return *frozen_; // * gives the value held by the optional
 }

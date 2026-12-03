@@ -1,6 +1,6 @@
 /**
  * @file ResultWriter.cpp
- * @brief Implémentation de l'affichage.
+ * @brief Implementation of the output.
  */
 #include "ResultWriter.hpp"
 
@@ -8,9 +8,9 @@
 #include <iomanip>
 
 void ResultWriter::write(const std::string &method, const Result &result, bool showHistory) {
-    out_ << std::setprecision(15); // 15 chiffres significatifs
+    out_ << std::setprecision(15); // 15 significant digits
 
-    // transpose() : affiche le vecteur sur une ligne.
+    // transpose(): prints the vector on one line.
     out_ << "method     : " << method << '\n'
          << "status     : " << toString(result.status) << '\n'
          << "root       : " << result.root.transpose() << '\n'

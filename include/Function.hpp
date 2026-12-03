@@ -1,6 +1,6 @@
 /**
  * @file Function.hpp
- * @brief Une fonction f : R^n -> R^m, avec une dérivée facultative.
+ * @brief A function f : R^n -> R^m, with an optional derivative.
  */
 #pragma once
 
@@ -11,32 +11,32 @@
 #include "Types.hpp"
 
 /**
- * @brief Classe abstraite : "quelque chose que l'on peut évaluer en x".
+ * @brief Abstract class: "something that can be evaluated at x".
  *
- * Les solveurs ne connaissent que cette interface. Ils ne savent pas si f est
- * une lambda, un tableau de valeurs ou une formule lue dans un fichier : on
- * peut donc ajouter ces cas plus tard sans modifier les solveurs.
+ * The solvers only know this interface. They do not know whether f is a
+ * lambda, a table of values or a formula read from a file: these cases can
+ * therefore be added later without changing the solvers.
  */
 class Function {
 public:
-    /// @param inputSize  n, taille de x
-    /// @param outputSize m, taille de f(x)
+    /// @param inputSize  n, size of x
+    /// @param outputSize m, size of f(x)
     Function(int inputSize, int outputSize);
 
-    /// Destructeur virtuel : obligatoire quand on détruit un objet fille à
-    /// travers un pointeur sur la classe mère.
+    /// Virtual destructor: required when a derived object is destroyed
+    /// through a pointer to the base class.
     virtual ~Function() = default;
 
-    /// Évalue f(x). "= 0" : méthode virtuelle pure, chaque fille doit l'écrire.
-    /// operator() permet d'écrire f(x) comme en maths (c'est un foncteur).
+    /// Evaluates f(x). "= 0": pure virtual method, each derived class must
+    /// write it. operator() lets us write f(x) as in maths (it is a functor).
     virtual Vector operator()(const Vector &x) const = 0;
 
-    /// La fonction fournit-elle sa dérivée ? Par défaut non.
-    /// Les solveurs le vérifient AVANT de commencer à calculer.
+    /// Does the function provide its derivative? No by default.
+    /// The solvers check it BEFORE starting to compute.
     virtual bool hasDerivative() const { return false; }
 
-    /// Dérivée de f en x : matrice jacobienne m x n (1 x 1 en scalaire).
-    /// Par défaut, lève InputError.
+    /// Derivative of f at x: m x n Jacobian matrix (1 x 1 in the scalar case).
+    /// By default, throws InputError.
     virtual Matrix derivative(const Vector &x) const;
 
     int inputSize() const { return inputSize_; }
@@ -49,21 +49,21 @@ private:
 };
 
 /**
- * @brief Fonction construite à partir de lambdas (cours, semaine 7).
+ * @brief Function built from lambdas (course, week 7).
  *
- * std::function est une "boîte" qui peut contenir une lambda, un foncteur ou
- * une fonction ordinaire ayant la bonne signature.
+ * std::function is a "box" that can hold a lambda, a functor or an ordinary
+ * function with the right signature.
  */
 class LambdaFunction : public Function {
 public:
     using Value = std::function<Vector(const Vector &)>;
     using Derivative = std::function<Matrix(const Vector &)>;
 
-    /// @param jacobian peut être omise (nullptr) : pas de dérivée.
+    /// @param jacobian can be omitted (nullptr): no derivative.
     LambdaFunction(int inputSize, int outputSize, Value value, Derivative jacobian = nullptr);
 
-    // "override" : le compilateur vérifie qu'on remplace bien une méthode
-    // virtuelle de la classe mère.
+    // "override": the compiler checks that we really replace a virtual
+    // method of the base class.
     Vector operator()(const Vector &x) const override;
     bool hasDerivative() const override;
     Matrix derivative(const Vector &x) const override;
@@ -73,14 +73,14 @@ private:
     Derivative derivative_;
 };
 
-/// Raccourci pour le cas scalaire : on donne des lambdas double -> double.
-/// Retourne un unique_ptr : l'appelant devient propriétaire de l'objet, qui
-/// sera détruit automatiquement (pas de delete à écrire).
+/// Shortcut for the scalar case: we give double -> double lambdas.
+/// Returns a unique_ptr: the caller becomes the owner of the object, which
+/// will be destroyed automatically (no delete to write).
 std::unique_ptr<Function> makeScalarFunction(std::function<double(double)> f,
                                              std::function<double(double)> df = nullptr);
 
-/// Évalue une fonction scalaire sur un simple double.
+/// Evaluates a scalar function on a plain double.
 double evaluateScalar(const Function &f, double x);
 
-/// Lève InputError si f n'est pas scalaire.
+/// Throws InputError if f is not scalar.
 void requireScalar(const Function &f, const std::string &methodName);

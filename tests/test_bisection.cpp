@@ -1,6 +1,6 @@
 /**
  * @file test_bisection.cpp
- * @brief Tests de la bissection.
+ * @brief Tests of the bisection method.
  */
 #include <cmath>
 
@@ -12,7 +12,7 @@
 int main() {
     const auto f = makeFunction("x2_minus_2");
 
-    // racine connue, et le même solveur est réutilisable
+    // known root, and the same solver can be reused
     Bisection solver(0.0, 2.0, 1e-10, 100);
     const Result first = solver.solve(*f);
     CHECK(first.converged());
@@ -20,15 +20,15 @@ int main() {
     const Result second = solver.solve(*f);
     CHECK(second.iterations == first.iterations);
 
-    // pas assez d'itérations
+    // not enough iterations
     Bisection few(0.0, 2.0, 1e-14, 3);
     CHECK(few.solve(*f).status == Status::MaxIterationsReached);
 
-    // tolérance impossible à atteindre : x ne bouge plus
+    // tolerance impossible to reach: x no longer moves
     Bisection impossible(0.0, 2.0, 1e-300, 200);
     CHECK(impossible.solve(*f).status == Status::Stagnated);
 
-    // entrées invalides
+    // invalid inputs
     Bisection noSignChange(2.0, 3.0, 1e-10, 100);
     CHECK_THROWS(noSignChange.solve(*f), InputError);
     CHECK_THROWS(Bisection(2.0, 1.0, 1e-10, 100), InputError);

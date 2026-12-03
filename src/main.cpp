@@ -1,12 +1,12 @@
 /**
  * @file main.cpp
- * @brief Exécutable central.
+ * @brief Main executable.
  *
- * Usage : ./solver <fichier_d_entree>
- * Code de sortie : 0 convergé, 1 erreur d'entrée, 2 pas convergé.
+ * Usage: ./solver <input_file>
+ * Exit code: 0 converged, 1 input error, 2 did not converge.
  *
- * main() raconte seulement l'histoire d'une exécution :
- * lire -> construire -> résoudre -> écrire.
+ * main() only tells the story of one run:
+ * read -> build -> solve -> write.
  */
 #include <exception>
 #include <iostream>
@@ -16,29 +16,29 @@
 #include "ResultWriter.hpp"
 #include "SolverFactory.hpp"
 
-// argc = nombre d'arguments, argv = les arguments (argv[0] = nom du programme).
+// argc = number of arguments, argv = the arguments (argv[0] = program name).
 int main(int argc, char *argv[]) {
     if (argc != 2) {
         std::cerr << "Usage: " << argv[0] << " <input_file>\n";
         return 1;
     }
     try {
-        // 1. lire
+        // 1. read
         const Config config = Config::fromFile(argv[1]);
         const bool showHistory = config.get<bool>("print_history", false);
 
-        // 2. construire ("auto" : le compilateur déduit le type)
+        // 2. build ("auto": the compiler deduces the type)
         const auto f = makeFunction(config.getString("function"));
         const auto solver = SolverFactory::create(config);
 
-        // 3. résoudre (*f : l'objet pointé)
+        // 3. solve (*f: the pointed-to object)
         const Result result = solver->solve(*f);
 
-        // 4. écrire
+        // 4. write
         ResultWriter(std::cout).write(solver->name(), result, showHistory);
         return result.converged() ? 0 : 2;
     } catch (const std::exception &error) {
-        // Attrape toutes nos erreurs (elles héritent de std::exception).
+        // Catches all our errors (they inherit from std::exception).
         std::cerr << "Error: " << error.what() << '\n';
         return 1;
     }

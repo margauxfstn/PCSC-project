@@ -1,37 +1,37 @@
 /**
  * @file Exceptions.hpp
- * @brief Les erreurs que la bibliothèque peut lever.
+ * @brief The errors the library can throw.
  *
- * Cours (semaine 7) : une exception hérite de std::runtime_error, ce qui
- * donne gratuitement la méthode what() avec le message d'erreur.
+ * Course (week 7): an exception inherits from std::runtime_error, which
+ * gives the what() method with the error message for free.
  *
- * Il y a deux familles :
- *  - InputError     : l'utilisateur a demandé quelque chose d'impossible
- *                     (mauvais intervalle, clé manquante, pas de dérivée...).
- *                     Le programme s'arrête avec un message.
- *  - NumericalError : la méthode est bloquée pendant le calcul (dérivée
- *                     nulle). Ce n'est pas un bug : la boucle l'attrape et la
- *                     note dans le résultat.
+ * There are two families:
+ *  - InputError     : the user asked for something impossible
+ *                     (bad interval, missing key, no derivative...).
+ *                     The program stops with a message.
+ *  - NumericalError : the method is stuck during the computation (zero
+ *                     derivative). This is not a bug: the loop catches it and
+ *                     records it in the result.
  */
 #pragma once
 
 #include <stdexcept>
 
-/// Classe mère de toutes les erreurs de la bibliothèque.
+/// Base class of all the library's errors.
 class SolverError : public std::runtime_error {
 public:
-    // "using" réutilise les constructeurs de la classe mère : on peut donc
-    // écrire SolverError("message") sans réécrire de constructeur.
+    // "using" reuses the constructors of the base class: we can therefore
+    // write SolverError("message") without writing a constructor.
     using std::runtime_error::runtime_error;
 };
 
-/// Entrée invalide.
+/// Invalid input.
 class InputError : public SolverError {
 public:
     using SolverError::SolverError;
 };
 
-/// La méthode ne peut pas continuer le calcul.
+/// The method cannot continue the computation.
 class NumericalError : public SolverError {
 public:
     using SolverError::SolverError;

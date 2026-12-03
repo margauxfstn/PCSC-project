@@ -1,6 +1,6 @@
 /**
  * @file Config.cpp
- * @brief Implémentation de la lecture du fichier d'entrée.
+ * @brief Implementation of the input file reader.
  */
 #include "Config.hpp"
 
@@ -8,15 +8,15 @@
 #include <set>
 #include <vector>
 
-// Un namespace anonyme rend son contenu privé à ce fichier.
+// An anonymous namespace makes its content private to this file.
 namespace {
 
-/// Clés acceptées. Une faute de frappe est ainsi signalée au lieu d'être
-/// ignorée en silence. À compléter quand une méthode a un nouveau réglage.
+/// Accepted keys. A typo is thus reported instead of being silently
+/// ignored. To be extended when a method gets a new setting.
 const std::set<std::string> knownKeys{"method", "function", "tol", "max_iter", "a",
                                       "b",      "x0",       "phi", "print_history"};
 
-/// Enlève les espaces au début et à la fin.
+/// Removes spaces at the beginning and at the end.
 std::string trim(const std::string &text) {
     const auto first = text.find_first_not_of(" \t\r");
     if (first == std::string::npos) {
@@ -33,7 +33,7 @@ Config::Config(std::istream &input) {
     int number = 0;
     while (std::getline(input, line)) {
         ++number;
-        // On coupe à partir de '#' (commentaire) puis on nettoie.
+        // Cut from '#' (comment) then clean up.
         line = trim(line.substr(0, line.find('#')));
         if (line.empty()) {
             continue;
@@ -53,7 +53,7 @@ Config::Config(std::istream &input) {
         if (value.empty()) {
             throw InputError(where + "no value for key '" + key + "'");
         }
-        // emplace rend une paire ; .second vaut false si la clé existait déjà.
+        // emplace returns a pair; .second is false if the key already existed.
         if (!values_.emplace(key, value).second) {
             throw InputError(where + "key '" + key + "' is given twice");
         }
@@ -65,7 +65,7 @@ Config Config::fromFile(const std::string &path) {
     if (!file.is_open()) {
         throw InputError("cannot open the input file: " + path);
     }
-    return Config(file); // le fichier se ferme tout seul à la fin
+    return Config(file); // the file closes by itself at the end
 }
 
 bool Config::has(const std::string &key) const { return values_.count(key) > 0; }
@@ -75,7 +75,7 @@ std::string Config::getString(const std::string &key) const {
     if (it == values_.end()) {
         throw InputError("missing key in the input file: " + key);
     }
-    return it->second; // first = la clé, second = la valeur
+    return it->second; // first = the key, second = the value
 }
 
 Vector Config::getVector(const std::string &key) const {
@@ -85,11 +85,11 @@ Vector Config::getVector(const std::string &key) const {
     while (stream >> number) {
         numbers.push_back(number);
     }
-    // Si on n'a pas atteint la fin, c'est qu'un mot n'était pas un nombre.
+    // If the end was not reached, a word was not a number.
     if (!stream.eof() || numbers.empty()) {
         throw InputError("invalid list of numbers for key '" + key + "'");
     }
-    // Eigen::Map (cours, semaine 8) voit le std::vector comme un vecteur Eigen ;
-    // le return en fait une copie.
+    // Eigen::Map (course, week 8) views the std::vector as an Eigen vector;
+    // the return makes a copy of it.
     return Eigen::Map<Vector>(numbers.data(), static_cast<Eigen::Index>(numbers.size()));
 }

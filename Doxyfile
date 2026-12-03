@@ -1,4 +1,4 @@
-# Documentation : lancer "doxygen Doxyfile" depuis ce dossier
+# Documentation: run "doxygen Doxyfile" from this folder
 PROJECT_NAME           = "PCSC project 3 - non-linear systems"
 OUTPUT_DIRECTORY       = docs
 INPUT                  = include src README.md

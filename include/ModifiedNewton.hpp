@@ -1,6 +1,6 @@
 /**
  * @file ModifiedNewton.hpp
- * @brief Newton modifié : la dérivée est gelée après la première itération.
+ * @brief Modified Newton: the derivative is frozen after the first iteration.
  */
 #pragma once
 
@@ -10,13 +10,13 @@
 #include "Newton.hpp"
 
 /**
- * @brief Comme Newton, mais A = f'(x_0) pour toutes les itérations.
+ * @brief Like Newton, but A = f'(x_0) for all iterations.
  *
- * Chaque itération coûte moins cher, mais la convergence devient linéaire.
+ * Each iteration is cheaper, but convergence becomes linear.
  */
 class ModifiedNewton : public Newton {
 public:
-    using Newton::Newton; // mêmes constructeurs que Newton
+    using Newton::Newton; // same constructors as Newton
 
     std::string name() const override { return "modified Newton"; }
 
@@ -25,5 +25,5 @@ protected:
     Matrix iterationMatrix(const Function &f, const Vector &x) override;
 
 private:
-    std::optional<Matrix> frozen_; ///< vide tant qu'on n'a rien calculé
+    std::optional<Matrix> frozen_; ///< empty until it has been computed
 };

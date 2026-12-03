@@ -1,6 +1,6 @@
 /**
  * @file ResultWriter.hpp
- * @brief Affichage d'un résultat.
+ * @brief Printing of a result.
  */
 #pragma once
 
@@ -10,11 +10,11 @@
 #include "Result.hpp"
 
 /**
- * @brief Écrit un Result dans un flux (écran, fichier, texte de test).
+ * @brief Writes a Result to a stream (screen, file, test string).
  */
 class ResultWriter {
 public:
-    /// On garde une référence : le flux doit vivre plus longtemps que l'objet.
+    /// We keep a reference: the stream must live longer than the object.
     explicit ResultWriter(std::ostream &out) : out_(out) {}
 
     void write(const std::string &method, const Result &result, bool showHistory);

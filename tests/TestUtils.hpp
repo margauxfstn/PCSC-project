@@ -1,6 +1,6 @@
 /**
  * @file TestUtils.hpp
- * @brief Petits outils pour les tests (sans bibliothèque externe).
+ * @brief Small helpers for the tests (no external library).
  */
 #pragma once
 
@@ -10,10 +10,10 @@
 
 #include "Types.hpp"
 
-inline int failures = 0; ///< nombre de vérifications ratées
+inline int failures = 0; ///< number of failed checks
 
-// Une macro est nécessaire pour afficher le texte de la condition (#condition)
-// et le numéro de ligne. On n'utilise pas assert, désactivé en mode Release.
+// A macro is needed to print the text of the condition (#condition) and the
+// line number. assert is not used: it is disabled in Release mode.
 #define CHECK(condition)                                                                 \
     do {                                                                                 \
         if (!(condition)) {                                                              \
@@ -22,7 +22,7 @@ inline int failures = 0; ///< nombre de vérifications ratées
         }                                                                                \
     } while (0)
 
-/// Vérifie que l'expression lève bien une exception du type donné.
+/// Checks that the expression throws an exception of the given type.
 #define CHECK_THROWS(expression, ExceptionType)                                          \
     do {                                                                                 \
         bool caught = false;                                                             \
@@ -39,11 +39,11 @@ inline int failures = 0; ///< nombre de vérifications ratées
     } while (0)
 
 /**
- * @brief Estime l'ordre de convergence p à partir des trois dernières erreurs :
+ * @brief Estimates the order of convergence p from the last three errors:
  *        p = log(e2/e1) / log(e1/e0).
  *
- * Les erreurs proches de la précision machine sont ignorées (elles ne sont
- * plus que du bruit). Rend 0 s'il n'y a pas assez de points.
+ * Errors close to machine precision are ignored (they are only noise).
+ * Returns 0 if there are not enough points.
  */
 inline double estimateOrder(const std::vector<Vector> &history, const Vector &exactRoot) {
     std::vector<double> errors;
@@ -60,5 +60,5 @@ inline double estimateOrder(const std::vector<Vector> &history, const Vector &ex
     return std::log(errors[n - 1] / errors[n - 2]) / std::log(errors[n - 2] / errors[n - 3]);
 }
 
-/// À retourner à la fin de main() : 0 si tout a réussi.
+/// To return at the end of main(): 0 if everything passed.
 inline int report() { return failures == 0 ? 0 : 1; }

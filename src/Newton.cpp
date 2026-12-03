@@ -1,6 +1,6 @@
 /**
  * @file Newton.cpp
- * @brief Implémentation de la méthode de Newton.
+ * @brief Implementation of Newton's method.
  */
 #include "Newton.hpp"
 
@@ -12,19 +12,19 @@ Newton::Newton(Vector x0, double tolerance, int maxIterations)
     : IterativeRootFinder(tolerance, maxIterations), x0_(std::move(x0)) {}
 
 Vector Newton::initialize(const Function &f) {
-    // L'interface accepte m != n, mais cette méthode non : on le dit clairement.
+    // The interface accepts m != n, but this method does not: we say so clearly.
     if (f.inputSize() != f.outputSize()) {
         throw InputError(name() + " needs as many equations as unknowns");
     }
     if (x0_.size() != f.inputSize()) {
         throw InputError("x0 does not have the size expected by the function");
     }
-    prepare(f); // appelle la version de la classe fille s'il y en a une
+    prepare(f); // calls the derived class version if there is one
     return x0_;
 }
 
 void Newton::prepare(const Function &f) {
-    // Vérifié AVANT le calcul, pour donner une erreur claire tout de suite.
+    // Checked BEFORE the computation, to give a clear error right away.
     if (!f.hasDerivative()) {
         throw InputError(name() + " needs the derivative of f");
     }
@@ -40,8 +40,8 @@ Vector Newton::step(const Function &f, const Vector &x) {
         throw InputError("the derivative does not have the right dimensions");
     }
 
-    // Eigen (cours, semaine 8) : factorisation LU puis résolution.
-    // On ne calcule JAMAIS l'inverse : c'est plus lent et moins précis.
+    // Eigen (course, week 8): LU factorization then solve.
+    // The inverse is NEVER computed: it is slower and less accurate.
     const Eigen::FullPivLU<Matrix> lu(a);
     if (!a.allFinite() || !lu.isInvertible()) {
         throw NumericalError("singular derivative (or Jacobian) at the current point");

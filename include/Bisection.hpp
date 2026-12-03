@@ -1,6 +1,6 @@
 /**
  * @file Bisection.hpp
- * @brief Méthode de la bissection.
+ * @brief Bisection method.
  */
 #pragma once
 
@@ -9,10 +9,10 @@
 #include "IterativeRootFinder.hpp"
 
 /**
- * @brief On coupe [a,b] en deux et on garde la moitié où f change de signe.
+ * @brief Cut [a,b] in two and keep the half where f changes sign.
  *
- * Conditions : f scalaire, continue, f(a) et f(b) de signes opposés.
- * Pas besoin de dérivée. Convergence linéaire mais garantie.
+ * Requirements: f scalar, continuous, f(a) and f(b) of opposite signs.
+ * No derivative needed. Linear but guaranteed convergence.
  */
 class Bisection : public IterativeRootFinder {
 public:
@@ -25,8 +25,8 @@ protected:
     Vector step(const Function &f, const Vector &x) override;
 
 private:
-    double a_, b_;           ///< intervalle donné par l'utilisateur (inchangé)
-    double left_ = 0.0;      ///< intervalle courant
+    double a_, b_;           ///< interval given by the user (unchanged)
+    double left_ = 0.0;      ///< current interval
     double right_ = 0.0;
     double leftValue_ = 0.0; ///< f(left_)
 };

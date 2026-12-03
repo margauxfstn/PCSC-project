@@ -1,6 +1,6 @@
 /**
  * @file SolverFactory.cpp
- * @brief Implémentation de la fabrique de solveurs.
+ * @brief Implementation of the solver factory.
  */
 #include "SolverFactory.hpp"
 
@@ -17,7 +17,7 @@
 
 std::unique_ptr<RootFinder> SolverFactory::create(const Config &config) {
     const std::string method = config.getString("method");
-    // Réglages communs, avec une valeur par défaut.
+    // Common settings, with a default value.
     const double tolerance = config.get<double>("tol", 1e-10);
     const int maxIterations = config.get<int>("max_iter", 100);
 
@@ -37,7 +37,7 @@ std::unique_ptr<RootFinder> SolverFactory::create(const Config &config) {
                                        config.get<double>("b"), tolerance, maxIterations);
     }
     if (method == "fixed_point" || method == "aitken") {
-        std::unique_ptr<Function> phi; // vide : phi(x) = x - f(x)
+        std::unique_ptr<Function> phi; // empty: phi(x) = x - f(x)
         if (config.has("phi")) {
             phi = makeFunction(config.getString("phi"));
         }

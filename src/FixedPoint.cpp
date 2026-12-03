@@ -1,6 +1,6 @@
 /**
  * @file FixedPoint.cpp
- * @brief Implémentation du point fixe.
+ * @brief Implementation of the fixed-point method.
  */
 #include "FixedPoint.hpp"
 
@@ -12,14 +12,14 @@ FixedPoint::FixedPoint(Vector x0, std::unique_ptr<Function> phi, double toleranc
                        int maxIterations)
     : IterativeRootFinder(tolerance, maxIterations),
       x0_(std::move(x0)),
-      phi_(std::move(phi)) {} // un unique_ptr ne se copie pas, il se déplace
+      phi_(std::move(phi)) {} // a unique_ptr cannot be copied, it is moved
 
 Vector FixedPoint::initialize(const Function &f) {
     if (x0_.size() != f.inputSize()) {
         throw InputError("x0 does not have the size expected by the function");
     }
     if (phi_) {
-        // phi doit aller de R^n dans R^n.
+        // phi must go from R^n to R^n.
         if (phi_->inputSize() != f.inputSize() || phi_->outputSize() != f.inputSize()) {
             throw InputError("phi does not have the right dimensions");
         }
@@ -31,7 +31,7 @@ Vector FixedPoint::initialize(const Function &f) {
 
 Vector FixedPoint::applyPhi(const Function &f, const Vector &x) const {
     if (phi_) {
-        return (*phi_)(x); // *phi_ est l'objet, puis on l'appelle comme une fonction
+        return (*phi_)(x); // *phi_ is the object, which is then called like a function
     }
     return x - f(x);
 }

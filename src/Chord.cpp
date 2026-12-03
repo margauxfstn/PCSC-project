@@ -1,6 +1,6 @@
 /**
  * @file Chord.cpp
- * @brief Implémentation de la méthode de la corde.
+ * @brief Implementation of the chord method.
  */
 #include "Chord.hpp"
 
@@ -16,12 +16,12 @@ Chord::Chord(Vector x0, double a, double b, double tolerance, int maxIterations)
 }
 
 void Chord::prepare(const Function &f) {
-    // On n'appelle PAS Newton::prepare : la corde n'exige pas de dérivée.
+    // Newton::prepare is NOT called: the chord method needs no derivative.
     requireScalar(f, name());
     slope_ = (evaluateScalar(f, b_) - evaluateScalar(f, a_)) / (b_ - a_);
 }
 
 Matrix Chord::iterationMatrix(const Function & /*f*/, const Vector & /*x*/) {
-    // Toujours la même matrice 1 x 1. Si elle vaut 0, Newton::step le détecte.
+    // Always the same 1 x 1 matrix. If it is 0, Newton::step detects it.
     return Matrix::Constant(1, 1, slope_);
 }

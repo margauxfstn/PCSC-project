@@ -1,6 +1,6 @@
 /**
  * @file Config.hpp
- * @brief Lecture du fichier d'entrée "clé = valeur".
+ * @brief Reading of the "key = value" input file.
  */
 #pragma once
 
@@ -13,30 +13,30 @@
 #include "Types.hpp"
 
 /**
- * @brief Les réglages d'une exécution.
+ * @brief The settings of one run.
  *
- * Cette classe ne fait QUE lire et convertir les valeurs. Elle ne connaît pas
- * les solveurs (une classe = une responsabilité, cours semaine 9).
+ * This class ONLY reads and converts values. It does not know about the
+ * solvers (one class = one responsibility, course week 9).
  */
 class Config {
 public:
-    /// Lit depuis n'importe quel flux (fichier ou texte, pratique en test).
+    /// Reads from any stream (file or text, handy in tests).
     explicit Config(std::istream &input);
 
-    /// Ouvre un fichier et le lit. "static" : s'appelle sans objet,
+    /// Opens a file and reads it. "static": called without an object,
     /// Config::fromFile("...").
     static Config fromFile(const std::string &path);
 
     bool has(const std::string &key) const;
     std::string getString(const std::string &key) const;
-    /// Liste de nombres séparés par des espaces, ex. "x0 = 1 0.5".
+    /// List of numbers separated by spaces, e.g. "x0 = 1 0.5".
     Vector getVector(const std::string &key) const;
 
-    /// Valeur obligatoire de type T (double, int, bool...).
+    /// Required value of type T (double, int, bool...).
     template <typename T>
     T get(const std::string &key) const;
 
-    /// Valeur facultative : rend fallback si la clé est absente.
+    /// Optional value: returns fallback if the key is missing.
     template <typename T>
     T get(const std::string &key, const T &fallback) const;
 
@@ -44,14 +44,14 @@ private:
     std::map<std::string, std::string> values_;
 };
 
-// Les templates doivent être définis dans le .hpp (cours, semaine 6) : le
-// compilateur a besoin du code pour fabriquer la version de chaque type T.
+// Templates must be defined in the .hpp (course, week 6): the compiler needs
+// the code to generate the version for each type T.
 template <typename T>
 T Config::get(const std::string &key) const {
     std::istringstream stream(getString(key));
     T value{};
     std::string extra;
-    // Échec si la conversion rate OU s'il reste des caractères (ex. "12abc").
+    // Fails if the conversion fails OR if characters are left (e.g. "12abc").
     if (!(stream >> std::boolalpha >> value) || (stream >> extra)) {
         throw InputError("invalid value for key '" + key + "': " + getString(key));
     }

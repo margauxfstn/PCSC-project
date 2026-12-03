@@ -1,6 +1,6 @@
 /**
  * @file RootFinder.hpp
- * @brief Interface la plus générale d'un solveur.
+ * @brief Most general interface of a solver.
  */
 #pragma once
 
@@ -10,18 +10,18 @@
 #include "Result.hpp"
 
 /**
- * @brief "Donne-moi f, je te rends une racine."
+ * @brief "Give me f, I return a root."
  *
- * Remarque 5 du TA : tous les solveurs ne sont pas itératifs (formule du
- * second degré). Cette classe ne parle donc ni de tolérance ni d'itérations.
+ * TA's remark 5: not all solvers are iterative (quadratic formula). This
+ * class therefore mentions neither tolerance nor iterations.
  */
 class RootFinder {
 public:
     virtual ~RootFinder() = default;
 
-    /// Cherche x tel que f(x) = 0.
+    /// Looks for x such that f(x) = 0.
     virtual Result solve(const Function &f) = 0;
 
-    /// Nom de la méthode, pour l'affichage et les messages.
+    /// Name of the method, for printing and messages.
     virtual std::string name() const = 0;
 };

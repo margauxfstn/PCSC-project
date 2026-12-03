@@ -1,6 +1,6 @@
 /**
  * @file Chord.hpp
- * @brief Méthode de la corde.
+ * @brief Chord method.
  */
 #pragma once
 
@@ -9,14 +9,14 @@
 #include "Newton.hpp"
 
 /**
- * @brief x_{k+1} = x_k - f(x_k) / q avec q = (f(b) - f(a)) / (b - a).
+ * @brief x_{k+1} = x_k - f(x_k) / q with q = (f(b) - f(a)) / (b - a).
  *
- * q est une différence finie sur tout l'intervalle [a,b], calculée une seule
- * fois (définition de Quarteroni et Saleri). Pas besoin de dérivée.
- * Différence avec Newton modifié : lui utilise la dérivée EXACTE en x_0.
+ * q is a finite difference over the whole interval [a,b], computed only
+ * once (definition of Quarteroni and Saleri). No derivative needed.
+ * Difference with modified Newton: it uses the EXACT derivative at x_0.
  *
- * Cette définition est à faire confirmer par le TA.
- * Limite : fonctions scalaires seulement.
+ * This definition is to be confirmed by the TA.
+ * Limitation: scalar functions only.
  */
 class Chord : public Newton {
 public:

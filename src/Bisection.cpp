@@ -1,6 +1,6 @@
 /**
  * @file Bisection.cpp
- * @brief Implémentation de la bissection.
+ * @brief Implementation of the bisection method.
  */
 #include "Bisection.hpp"
 
@@ -27,23 +27,23 @@ Vector Bisection::initialize(const Function &f) {
         throw InputError("f(a) and f(b) must have opposite signs");
     }
 
-    // On repart toujours de l'intervalle initial : le même solveur peut ainsi
-    // être utilisé plusieurs fois.
+    // Always restart from the initial interval: the same solver can thus be
+    // used several times.
     left_ = a_;
     right_ = b_;
     leftValue_ = fa;
-    return toVector(0.5 * (left_ + right_)); // x_0 = milieu
+    return toVector(0.5 * (left_ + right_)); // x_0 = midpoint
 }
 
 Vector Bisection::step(const Function &f, const Vector &x) {
-    // x est le milieu de l'intervalle courant.
+    // x is the midpoint of the current interval.
     const double middle = x(0);
     const double middleValue = evaluateScalar(f, middle);
 
     if (leftValue_ * middleValue <= 0.0) {
-        right_ = middle; // changement de signe à gauche
+        right_ = middle; // sign change on the left
     } else {
-        left_ = middle; // changement de signe à droite
+        left_ = middle; // sign change on the right
         leftValue_ = middleValue;
     }
     return toVector(0.5 * (left_ + right_));

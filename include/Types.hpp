@@ -1,20 +1,19 @@
 /**
  * @file Types.hpp
- * @brief Types d'algèbre linéaire utilisés par toute la bibliothèque.
+ * @brief Linear algebra types used by the whole library.
  *
- * Pourquoi des vecteurs partout ? Le TA demande que le code accepte
- * f : R^n -> R^m. Au lieu d'écrire le code deux fois (scalaire et système),
- * on écrit tout avec des vecteurs : le cas scalaire est simplement un
- * vecteur de taille 1.
+ * Why vectors everywhere? The TA asks that the code accept f : R^n -> R^m.
+ * Instead of writing the code twice (scalar and system), everything is
+ * written with vectors: the scalar case is simply a vector of size 1.
  */
 #pragma once
 
 #include <Eigen/Dense>
 
-// "using" crée un alias : on écrit Vector au lieu de Eigen::VectorXd.
-using Vector = Eigen::VectorXd; ///< vecteur de doubles de taille dynamique
-using Matrix = Eigen::MatrixXd; ///< matrice de doubles (dérivée / jacobienne)
+// "using" creates an alias: we write Vector instead of Eigen::VectorXd.
+using Vector = Eigen::VectorXd; ///< vector of doubles with dynamic size
+using Matrix = Eigen::MatrixXd; ///< matrix of doubles (derivative / Jacobian)
 
-/// Transforme un nombre en vecteur de taille 1.
-// "inline" permet de définir la fonction dans un .hpp sans erreur au link.
+/// Turns a number into a vector of size 1.
+// "inline" allows defining the function in a .hpp without a link error.
 inline Vector toVector(double value) { return Vector::Constant(1, value); }

@@ -1,6 +1,6 @@
 /**
  * @file IterativeRootFinder.hpp
- * @brief Classe mère des méthodes itératives : elle possède la boucle.
+ * @brief Base class of the iterative methods: it owns the loop.
  */
 #pragma once
 
@@ -9,33 +9,33 @@
 #include "RootFinder.hpp"
 
 /**
- * @brief x_{k+1} = step(x_k) jusqu'à un critère d'arrêt.
+ * @brief x_{k+1} = step(x_k) until a stopping criterion is met.
  *
- * C'est l'idée la plus importante du projet : la boucle, les critères d'arrêt,
- * l'historique et la détection des échecs sont écrits UNE SEULE FOIS ici.
- * Une nouvelle méthode écrit seulement :
- *  - initialize() : vérifier les entrées et rendre x_0 ;
- *  - step()       : calculer x_{k+1} à partir de x_k.
- * (Ce schéma s'appelle le "template method pattern".)
+ * This is the most important idea of the project: the loop, the stopping
+ * criteria, the history and the failure detection are written ONLY ONCE here.
+ * A new method only writes:
+ *  - initialize() : check the inputs and return x_0;
+ *  - step()       : compute x_{k+1} from x_k.
+ * (This scheme is called the "template method pattern".)
  */
 class IterativeRootFinder : public RootFinder {
 public:
-    /// @param tolerance     on s'arrête quand ||f(x)|| < tolerance
-    /// @param maxIterations nombre maximal d'itérations
+    /// @param tolerance     stop when ||f(x)|| < tolerance
+    /// @param maxIterations maximum number of iterations
     IterativeRootFinder(double tolerance, int maxIterations);
 
-    /// "final" : les classes filles ne peuvent pas réécrire la boucle.
+    /// "final": derived classes cannot rewrite the loop.
     Result solve(const Function &f) final;
 
-protected: // visible par les classes filles, pas de l'extérieur
+protected: // visible to derived classes, not from outside
     virtual Vector initialize(const Function &f) = 0;
 
-    /// Peut lever NumericalError si la méthode est bloquée.
+    /// May throw NumericalError if the method is stuck.
     virtual Vector step(const Function &f, const Vector &x) = 0;
 
 private:
-    /// Dit s'il faut s'arrêter. std::optional (cours, semaine 7) : la
-    /// fonction rend soit un statut, soit "rien" (on continue).
+    /// Says whether to stop. std::optional (course, week 7): the function
+    /// returns either a status or "nothing" (keep going).
     std::optional<Status> checkStop(const Vector &x, double residual) const;
 
     double tolerance_;

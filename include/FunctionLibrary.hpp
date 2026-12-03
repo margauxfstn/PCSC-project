@@ -1,9 +1,9 @@
 /**
  * @file FunctionLibrary.hpp
- * @brief Les fonctions disponibles dans le programme.
+ * @brief The functions available in the program.
  *
- * Le fichier d'entrée choisit une fonction par son nom. Limite connue : on ne
- * peut pas y écrire une formule (le TA a cité SymEngine comme piste).
+ * The input file chooses a function by its name. Known limitation: a formula
+ * cannot be written in it (the TA mentioned SymEngine as an option).
  */
 #pragma once
 
@@ -12,5 +12,5 @@
 
 #include "Function.hpp"
 
-/// Construit la fonction qui porte ce nom, ou lève InputError.
+/// Builds the function with this name, or throws InputError.
 std::unique_ptr<Function> makeFunction(const std::string &name);

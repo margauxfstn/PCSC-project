@@ -1,6 +1,6 @@
 /**
  * @file Function.cpp
- * @brief Implémentation de Function et LambdaFunction.
+ * @brief Implementation of Function and LambdaFunction.
  */
 #include "Function.hpp"
 
@@ -9,20 +9,20 @@
 #include "Exceptions.hpp"
 
 Function::Function(int inputSize, int outputSize)
-    : inputSize_(inputSize), outputSize_(outputSize) { // liste d'initialisation
+    : inputSize_(inputSize), outputSize_(outputSize) { // initializer list
     if (inputSize <= 0 || outputSize <= 0) {
         throw InputError("the dimensions of a function must be positive");
     }
 }
 
 Matrix Function::derivative(const Vector & /*x*/) const {
-    // Le nom du paramètre est en commentaire car on ne l'utilise pas.
+    // The parameter name is commented out because it is not used.
     throw InputError("this function does not provide a derivative");
 }
 
 LambdaFunction::LambdaFunction(int inputSize, int outputSize, Value value, Derivative jacobian)
-    : Function(inputSize, outputSize), // on appelle d'abord le constructeur mère
-      value_(std::move(value)),        // std::move : on transfère sans copier
+    : Function(inputSize, outputSize), // the base constructor is called first
+      value_(std::move(value)),        // std::move: transfer without copying
       derivative_(std::move(jacobian)) {
     if (!value_) {
         throw InputError("a LambdaFunction needs a function to evaluate");
@@ -37,13 +37,13 @@ Vector LambdaFunction::operator()(const Vector &x) const {
 }
 
 bool LambdaFunction::hasDerivative() const {
-    // Un std::function vide vaut "false".
+    // An empty std::function converts to "false".
     return static_cast<bool>(derivative_);
 }
 
 Matrix LambdaFunction::derivative(const Vector &x) const {
     if (!derivative_) {
-        return Function::derivative(x); // lève l'erreur de la classe mère
+        return Function::derivative(x); // throws the base class error
     }
     return derivative_(x);
 }
@@ -53,19 +53,19 @@ std::unique_ptr<Function> makeScalarFunction(std::function<double(double)> f,
     if (!f) {
         throw InputError("a scalar function needs a function to evaluate");
     }
-    // On "emballe" la fonction double -> double dans une fonction vectorielle.
-    // [f] est la capture : la lambda garde une copie de f.
+    // The double -> double function is "wrapped" in a vector function.
+    // [f] is the capture: the lambda keeps a copy of f.
     LambdaFunction::Value value = [f](const Vector &x) -> Vector {
         return toVector(f(x(0)));
     };
 
-    LambdaFunction::Derivative jacobian; // vide par défaut
+    LambdaFunction::Derivative jacobian; // empty by default
     if (df) {
         jacobian = [df](const Vector &x) -> Matrix {
             return Matrix::Constant(1, 1, df(x(0)));
         };
     }
-    // make_unique crée l'objet sur le tas et rend un unique_ptr.
+    // make_unique creates the object on the heap and returns a unique_ptr.
     return std::make_unique<LambdaFunction>(1, 1, std::move(value), std::move(jacobian));
 }
 

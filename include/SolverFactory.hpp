@@ -1,6 +1,6 @@
 /**
  * @file SolverFactory.hpp
- * @brief Construit le bon solveur à partir des réglages.
+ * @brief Builds the right solver from the settings.
  */
 #pragma once
 
@@ -10,10 +10,10 @@
 #include "RootFinder.hpp"
 
 /**
- * @brief Le seul endroit qui connaît toutes les classes de solveurs.
+ * @brief The only place that knows all the solver classes.
  *
- * Le reste du programme manipule un RootFinder (polymorphisme). Ajouter une
- * méthode = écrire sa classe + ajouter une branche dans create().
+ * The rest of the program handles a RootFinder (polymorphism). Adding a
+ * method = writing its class + adding a branch in create().
  */
 class SolverFactory {
 public:
